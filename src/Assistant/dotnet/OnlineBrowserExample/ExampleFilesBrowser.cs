@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using CW.Assistant.Extensions.Contracts.Browsing;
 
 namespace OnlineBrowserExample;
 
-public sealed class ExampleFilesBrowser : IOnlineBrowser<OnlineBrowserExampleArgs>
+public sealed class ExampleFilesBrowser : IOnlineBrowserSearch<OnlineBrowserExampleArgs>
 {
     private const int PageSize = 2;
     private static readonly Entry[] Catalog =
@@ -38,6 +39,27 @@ public sealed class ExampleFilesBrowser : IOnlineBrowser<OnlineBrowserExampleArg
         {
             Items = children.Skip(offset).Take(PageSize).Select(item => ToItem(item, args.Project)).ToArray(),
             ContinuationToken = next < children.Length ? tokenPrefix + next.ToString(CultureInfo.InvariantCulture) : null,
+        });
+    }
+
+    public Task<OnlineBrowserPage> SearchAsync(
+        OnlineBrowserExampleArgs args, OnlineBrowserSearchRequest request, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(request.Query))
+            throw new ArgumentException("Enter a search term before searching the project.", nameof(request));
+
+        Entry[] matches = Catalog.Where(item =>
+            item.Name.Contains(request.Query, StringComparison.OrdinalIgnoreCase) ||
+            item.Value.Contains(request.Query, StringComparison.OrdinalIgnoreCase)).ToArray();
+        string queryToken = Convert.ToBase64String(Encoding.UTF8.GetBytes(request.Query));
+        string tokenPrefix = $"search/{args.Project}/{queryToken}/";
+        int offset = ReadOffset(request.ContinuationToken, tokenPrefix, matches.Length);
+        int next = offset + PageSize;
+        return Task.FromResult(new OnlineBrowserPage
+        {
+            Items = matches.Skip(offset).Take(PageSize).Select(item => ToItem(item, args.Project)).ToArray(),
+            ContinuationToken = next < matches.Length ? tokenPrefix + next.ToString(CultureInfo.InvariantCulture) : null,
         });
     }
 

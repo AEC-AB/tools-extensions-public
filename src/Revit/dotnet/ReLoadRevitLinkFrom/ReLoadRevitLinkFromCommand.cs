@@ -125,8 +125,13 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
                 return lines.Select(x =>
                 {
                     var parts = x.Split(';');
+#if R2022_OR_GREATER
+                    if (parts.Length < 2)
+                        throw new InvalidOperationException($"Invalid format in 'Files' variable line '{x}'. Expected 'Project/Folder/File.rvt;{{ModelGuid}}'.");
+#else
                     if (parts.Length != 3)
-                        throw new InvalidOperationException("Invalid format in 'Files' variable");
+                        throw new InvalidOperationException($"Invalid format in 'Files' variable line '{x}'. Expected 'Project/Folder/File.rvt;{{ModelGuid}};{{ModelItemUrn}}'.");
+#endif
 
                     var fileName = Path.GetFileName(parts[0]);
 

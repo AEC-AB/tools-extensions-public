@@ -48,9 +48,12 @@ public class ReLoadRevitLinkFromArgs
         Select the method to reload the link.
 
         When 'Files' variable is selected:
-        Define a variable named Files and the value should be a comma-seperated list with the full path of the *.rvt file the model guid and model id
-        Example:
-        Project/Folder/File.rvt;;33ae5b8e-b8d2-4cda-8c11-d0a840f25487;urn:adsk.wipemea:dm.lineage:QFG-TgvNQUGHl790h2swjw
+        Define a variable named Files with one link per line: the path of the *.rvt file and the model GUID, separated by ';'.
+        Revit 2021 and older also need the model item URN as a third part.
+        Example (Revit 2022 and newer):
+        Project/Folder/File.rvt;33ae5b8e-b8d2-4cda-8c11-d0a840f25487
+        Example (Revit 2021 and older):
+        Project/Folder/File.rvt;33ae5b8e-b8d2-4cda-8c11-d0a840f25487;urn:adsk.wipemea:dm.lineage:QFG-TgvNQUGHl790h2swjw
         """)]
     public ReloadOptionEnum ReloadOption { get; set; }
 

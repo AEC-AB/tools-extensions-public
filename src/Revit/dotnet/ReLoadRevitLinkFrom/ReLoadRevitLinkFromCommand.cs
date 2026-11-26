@@ -159,9 +159,9 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
         var included = subContents.Included;
         return included.Where(IsValidLinkReference)
 #if R2022_OR_GREATER
-            .Select(x => new LinkReference(x.Attributes.DisplayName, x.Attributes.Extension.Data.ModelGuid!.Value))
+            .Select(x => new LinkReference(x.Attributes.DisplayName!, x.Attributes.Extension.Data.ModelGuid!.Value))
 #else
-            .Select(x => new LinkReference(x.Attributes.DisplayName, x.Attributes.Extension.Data.ModelGuid!.Value, x.Attributes.Extension.Data.OriginalItemUrn!, projectId))
+            .Select(x => new LinkReference(x.Attributes.DisplayName!, x.Attributes.Extension.Data.ModelGuid!.Value, x.Attributes.Extension.Data.OriginalItemUrn!, projectId))
 #endif
             .ToList();
     }

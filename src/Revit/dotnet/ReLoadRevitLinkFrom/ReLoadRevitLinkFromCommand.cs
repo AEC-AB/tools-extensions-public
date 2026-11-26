@@ -184,7 +184,7 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
         {
             _cancellationToken?.ThrowIfCancellationRequested();
 
-            var linkName = linkToReplace.LookupParameter("Type Name").AsString();
+            var linkName = LinksAutoFillCollector.GetTypeName(linkToReplace);
             var linkReference = linkReferences.Where(x => x.DisplayName == linkName).FirstOrDefault();
 
             if (linkReference is null)

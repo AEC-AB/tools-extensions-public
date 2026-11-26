@@ -107,7 +107,18 @@ internal class LinksAutoFillCollector : IRevitAutoFillCollector<ReLoadRevitLinkF
 
     public static string GetLinkName(RevitLinkType link)
     {
-        return Regex.Split(link.LookupParameter("Type Name").AsString(), ".rvt").First();
+        return Regex.Split(GetTypeName(link), ".rvt").First();
+    }
+
+    // Read the type name through built-in parameters; LookupParameter("Type Name") is localized
+    // and returns null in non-English Revit.
+    public static string GetTypeName(RevitLinkType link)
+    {
+        var typeName = link.get_Parameter(BuiltInParameter.SYMBOL_NAME_PARAM)?.AsString();
+        if (string.IsNullOrEmpty(typeName))
+            typeName = link.get_Parameter(BuiltInParameter.ALL_MODEL_TYPE_NAME)?.AsString();
+
+        return string.IsNullOrEmpty(typeName) ? link.Name : typeName!;
     }
 }
 

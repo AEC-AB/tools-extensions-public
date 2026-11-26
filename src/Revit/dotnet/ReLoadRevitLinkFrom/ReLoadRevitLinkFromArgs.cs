@@ -94,8 +94,10 @@ internal class LinksAutoFillCollector : IRevitAutoFillCollector<ReLoadRevitLinkF
 
             foreach (var link in allLinks)
             {
+                // The selection stores the key, and the command matches on link name,
+                // so the key must be the name (as PrintPDF and NWCExport do).
                 var linkName = GetLinkName(link);
-                result.Add(link.UniqueId, linkName);
+                result[linkName] = linkName;
             }
 
         }

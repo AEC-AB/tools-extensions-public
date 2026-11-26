@@ -12,34 +12,38 @@ internal static class ShapeBuilderUtils
         BRepBuilder brepBuilder = new BRepBuilder(BRepType.Solid);
 
         // The surfaces of the four faces.
-        Frame basis = new Frame(new XYZ(_halfRadius, -_radius, 0), XYZ.BasisY, -XYZ.BasisX, XYZ.BasisZ);
-        CylindricalSurface cylSurf = CylindricalSurface.Create(basis, _halfRadius);
-        Plane top = Plane.CreateByNormalAndOrigin(XYZ.BasisZ,
+        // BRepBuilder copies its input geometry, and the using declarations below dispose
+        // these wrappers only when the method returns, after brepBuilder.Finish().
+        using Frame basis = new Frame(new XYZ(_halfRadius, -_radius, 0), XYZ.BasisY, -XYZ.BasisX, XYZ.BasisZ);
+        using CylindricalSurface cylSurf = CylindricalSurface.Create(basis, _halfRadius);
+        using Plane top = Plane.CreateByNormalAndOrigin(XYZ.BasisZ,
             new XYZ(0, 0, _height)); // normal points outside the cylinder
-        Plane bottom = Plane.CreateByNormalAndOrigin(XYZ.BasisZ, XYZ.Zero); // normal points inside the cylinder
+        using Plane bottom = Plane.CreateByNormalAndOrigin(XYZ.BasisZ, XYZ.Zero); // normal points inside the cylinder
 
         // Add the four faces
-        BRepBuilderGeometryId frontCylFaceId =
-            brepBuilder.AddFace(BRepBuilderSurfaceGeometry.Create(cylSurf, null), false);
-        BRepBuilderGeometryId backCylFaceId =
-            brepBuilder.AddFace(BRepBuilderSurfaceGeometry.Create(cylSurf, null), false);
-        BRepBuilderGeometryId topFaceId = brepBuilder.AddFace(BRepBuilderSurfaceGeometry.Create(top, null), false);
-        BRepBuilderGeometryId bottomFaceId = brepBuilder.AddFace(BRepBuilderSurfaceGeometry.Create(bottom, null), true);
+        using BRepBuilderSurfaceGeometry frontCylSurface = BRepBuilderSurfaceGeometry.Create(cylSurf, null);
+        using BRepBuilderSurfaceGeometry backCylSurface = BRepBuilderSurfaceGeometry.Create(cylSurf, null);
+        using BRepBuilderSurfaceGeometry topSurface = BRepBuilderSurfaceGeometry.Create(top, null);
+        using BRepBuilderSurfaceGeometry bottomSurface = BRepBuilderSurfaceGeometry.Create(bottom, null);
+        BRepBuilderGeometryId frontCylFaceId = brepBuilder.AddFace(frontCylSurface, false);
+        BRepBuilderGeometryId backCylFaceId = brepBuilder.AddFace(backCylSurface, false);
+        BRepBuilderGeometryId topFaceId = brepBuilder.AddFace(topSurface, false);
+        BRepBuilderGeometryId bottomFaceId = brepBuilder.AddFace(bottomSurface, true);
 
         // Geometry for the four semi-circular edges and two vertical linear edges
-        BRepBuilderEdgeGeometry frontEdgeBottom = BRepBuilderEdgeGeometry.Create(Arc.Create(new XYZ(0, -_radius, 0),
+        using BRepBuilderEdgeGeometry frontEdgeBottom = BRepBuilderEdgeGeometry.Create(Arc.Create(new XYZ(0, -_radius, 0),
             new XYZ(_radius, -_radius, 0), new XYZ(_halfRadius, -_halfRadius, 0)));
-        BRepBuilderEdgeGeometry backEdgeBottom = BRepBuilderEdgeGeometry.Create(Arc.Create(
+        using BRepBuilderEdgeGeometry backEdgeBottom = BRepBuilderEdgeGeometry.Create(Arc.Create(
             new XYZ(_radius, -_radius, 0), new XYZ(0, -_radius, 0), new XYZ(_halfRadius, -_radius - _halfRadius, 0)));
 
-        BRepBuilderEdgeGeometry frontEdgeTop = BRepBuilderEdgeGeometry.Create(Arc.Create(new XYZ(0, -_radius, _height),
+        using BRepBuilderEdgeGeometry frontEdgeTop = BRepBuilderEdgeGeometry.Create(Arc.Create(new XYZ(0, -_radius, _height),
             new XYZ(_radius, -_radius, _height), new XYZ(_halfRadius, -_halfRadius, _height)));
-        BRepBuilderEdgeGeometry backEdgeTop = BRepBuilderEdgeGeometry.Create(Arc.Create(new XYZ(0, -_radius, _height),
+        using BRepBuilderEdgeGeometry backEdgeTop = BRepBuilderEdgeGeometry.Create(Arc.Create(new XYZ(0, -_radius, _height),
             new XYZ(_radius, -_radius, _height), new XYZ(_halfRadius, -_radius - _halfRadius, _height)));
 
-        BRepBuilderEdgeGeometry linearEdgeFront =
+        using BRepBuilderEdgeGeometry linearEdgeFront =
             BRepBuilderEdgeGeometry.Create(new XYZ(_radius, -_radius, 0), new XYZ(_radius, -_radius, _height));
-        BRepBuilderEdgeGeometry linearEdgeBack =
+        using BRepBuilderEdgeGeometry linearEdgeBack =
             BRepBuilderEdgeGeometry.Create(new XYZ(0, -_radius, 0), new XYZ(0, -_radius, _height));
 
         // Add the six edges

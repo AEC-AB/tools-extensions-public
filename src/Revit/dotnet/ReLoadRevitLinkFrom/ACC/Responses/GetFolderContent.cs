@@ -9,7 +9,7 @@ public class GetFolderContentResponse
 
     public record JsonApi(string Version);
 
-    public record RootLinks(LinkSelf Self);
+    public record RootLinks(LinkSelf Self, LinkSelf? Next);
 
     public record LinkSelf(string Href);
 

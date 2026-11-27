@@ -34,8 +34,7 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
         try
         {
 #if R2022_OR_GREATER
-            _projectId = document.GetProjectId();
-            _hubId = document.GetHubId();
+            ReadCloudIds(document);
 #else
             _bim360Server ??= GetBim360Server();
             _projectId = args.ProjectId?.Trim();
@@ -71,6 +70,33 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
         }
     }
 
+#if R2022_OR_GREATER
+    /// <summary>
+    /// Reads the Autodesk Docs project and hub of the host model. Revit asks Autodesk Docs for these,
+    /// so an expired sign-in or a lost connection throws here.
+    /// </summary>
+    private void ReadCloudIds(Document document)
+    {
+        try
+        {
+            _projectId = document.GetProjectId();
+            _hubId = document.GetHubId();
+        }
+        catch (Autodesk.Revit.Exceptions.RevitServerUnauthorizedException)
+        {
+            throw new InvalidInputException("Your Autodesk sign-in in Revit has expired. Sign in to Autodesk in Revit again and run the task again.");
+        }
+        catch (Autodesk.Revit.Exceptions.RevitServerUnauthenticatedUserException)
+        {
+            throw new InvalidInputException("You are not signed in to Autodesk in Revit. Sign in and run the task again.");
+        }
+        catch (Autodesk.Revit.Exceptions.RevitServerCommunicationException)
+        {
+            throw new InvalidInputException("Revit could not reach Autodesk Docs. Check your internet connection and run the task again.");
+        }
+    }
+#endif
+
     private bool LinkPassesFilter(RevitLinkType revitLinkType, ReLoadRevitLinkFromArgs args)
     {
         if (!revitLinkType.IsFromLocalPath() && !args.ReLoadCloudLinks)
@@ -100,11 +126,11 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
                 if (string.IsNullOrWhiteSpace(args.FolderId))
                     throw new InvalidInputException("Folder ID is empty. Enter the Folder ID.");
 
-                return GetLinkReferencesFromFolderId(args.FolderId!.Trim(), client, _projectId!);
+                return GetLinkReferencesFromFolderId(args.FolderId!.Trim(), client, _projectId!, _cancellationToken ?? default);
 
             case ReloadOptionEnum.FolderPath:
                 var folderId = GetEndFolderId(args, client);
-                return GetLinkReferencesFromFolderId(folderId, client, _projectId!);
+                return GetLinkReferencesFromFolderId(folderId, client, _projectId!, _cancellationToken ?? default);
 
             case ReloadOptionEnum.Variable:
 
@@ -128,9 +154,9 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
         }
     }
 
-    private static List<LinkReference> GetLinkReferencesFromFolderId(string folderId, AccClient client, string projectId)
+    private static List<LinkReference> GetLinkReferencesFromFolderId(string folderId, AccClient client, string projectId, CancellationToken cancellationToken)
     {
-        var subContents = client.GetFolderContents(projectId, folderId);
+        var subContents = client.GetFolderContents(projectId, folderId, cancellationToken);
         var references = (subContents.Included ?? [])
             .Where(IsValidLinkReference)
 #if R2022_OR_GREATER
@@ -224,7 +250,7 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
             throw new InvalidInputException("Hub ID is empty. Enter the Hub ID (required with Folder Path on Revit 2021 and older).");
 #endif
 
-        var topFolders = client.GetTopFolders(_hubId!, _projectId!);
+        var topFolders = client.GetTopFolders(_hubId!, _projectId!, _cancellationToken ?? default);
         var topFolder = (topFolders.Data ?? []).FirstOrDefault(x => FolderPathParser.NameEquals(x.Attributes?.Name, segments[0]));
 
         if (topFolder is null)
@@ -236,7 +262,7 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
         {
             _cancellationToken?.ThrowIfCancellationRequested();
 
-            var folderContents = client.GetFolderContents(_projectId!, folderId);
+            var folderContents = client.GetFolderContents(_projectId!, folderId, _cancellationToken ?? default);
             var subFolder = (folderContents.Data ?? []).FirstOrDefault(x => x.Type == "folders" && FolderPathParser.NameEquals(x.Attributes?.Name, segments[i]));
 
             if (subFolder is null)

@@ -2,7 +2,6 @@ using System.IO;
 using System.Net.Sockets;
 using System.Runtime.Versioning;
 using System.Security.Authentication;
-using CW.Assistant.Extensions.Assistant.Collectors;
 using FluentFTP;
 using FluentFTP.Exceptions;
 
@@ -16,7 +15,7 @@ internal sealed class StreamBIMFolderAutoFillCollector : IAsyncAutoFillCollector
     private const string NoResultsMessage = "No folders found. Try changing the folder path and clicking Reload.";
     private const string InvalidFolderPathMessage = "Folder paths cannot contain '.' or '..' segments.";
 
-    public async Task<Dictionary<string, string>> Get(StreamBIMUploaderArgs args, CancellationToken cancellationToken)
+    public async Task<Dictionary<string, string>> GetAsync(StreamBIMUploaderArgs args, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(args.Project))
         {

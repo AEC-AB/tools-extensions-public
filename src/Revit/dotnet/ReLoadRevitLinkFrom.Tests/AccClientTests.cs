@@ -137,29 +137,106 @@ public class AccClientTests
         Assert.Contains("did not respond in time", e.Message);
     }
 
+    [Fact]
+    public void GetFolderContents_cancels_a_slow_request_right_away()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        var http = new FakeHttpClient(async (_, token) =>
+        {
+            await Task.Delay(TimeSpan.FromMinutes(5), token);
+            return Ok(Page(null));
+        });
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        Assert.ThrowsAny<OperationCanceledException>(() => new AccClient(http).GetFolderContents("b.p", "urn:f", cts.Token));
+
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(30), $"Cancel took {watch.Elapsed}.");
+    }
+
+    [Fact]
+    public void GetTopFolders_cancels_a_slow_request_right_away()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        var http = new FakeHttpClient(async (_, token) =>
+        {
+            await Task.Delay(TimeSpan.FromMinutes(5), token);
+            return Ok("{}");
+        });
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        Assert.ThrowsAny<OperationCanceledException>(() => new AccClient(http).GetTopFolders("b.h", "b.p", cts.Token));
+
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(30), $"Cancel took {watch.Elapsed}.");
+    }
+
+    [Fact]
+    public void GetFolderContents_disposes_the_response_when_reading_the_body_fails()
+    {
+        var response = new TrackingResponse { Content = new FailingContent() };
+        var http = new FakeHttpClient(_ => response);
+
+        var e = Assert.Throws<AccRequestException>(() => new AccClient(http).GetFolderContents("b.p", "urn:f"));
+
+        Assert.Contains("Could not reach Autodesk Docs", e.Message);
+        Assert.True(response.Disposed);
+    }
+
+    private sealed class TrackingResponse() : HttpResponseMessage(HttpStatusCode.OK)
+    {
+        public bool Disposed { get; private set; }
+
+        protected override void Dispose(bool disposing)
+        {
+            Disposed = true;
+            base.Dispose(disposing);
+        }
+    }
+
+    /// <summary>Simulates a connection that drops while the body is being read.</summary>
+    private sealed class FailingContent : HttpContent
+    {
+        protected override Task SerializeToStreamAsync(Stream stream, System.Net.TransportContext? context) =>
+            Task.FromException(new HttpRequestException("connection dropped"));
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
+    }
+
     private static HttpResponseMessage Ok(string json) =>
         new(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
 
     /// <summary>
     /// Stands in for the host's Autodesk HTTP client. Only the members AccClient uses are implemented.
+    /// The async handler gets the request's cancellation token, so a test can simulate a slow request.
     /// </summary>
-    private sealed class FakeHttpClient(Func<HttpRequestMessage, HttpResponseMessage> handler) : IExtensionHttpClient
+    private sealed class FakeHttpClient(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> handler) : IExtensionHttpClient
     {
-        public List<string> Requests { get; } = [];
-
-        public HttpResponseMessage Send(HttpRequestMessage request)
+        public FakeHttpClient(Func<HttpRequestMessage, HttpResponseMessage> handler)
+            : this((request, _) => Task.FromResult(handler(request)))
         {
-            Requests.Add(request.RequestUri!.OriginalString);
-            return handler(request);
         }
 
-        public RequestResult<TResult> GetAsJson<TResult>(string url)
+        public List<string> Requests { get; } = [];
+
+        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken = default)
+        {
+            Requests.Add(request.RequestUri!.OriginalString);
+            return handler(request, cancellationToken);
+        }
+
+        public async Task<RequestResult<TResult>> GetAsJsonAsync<TResult>(string url, CancellationToken cancellationToken = default)
         {
             Requests.Add(url);
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            handler(request).Dispose();
-            throw new NotSupportedException("The fake only supports GetAsJson handlers that throw.");
+            (await handler(request, cancellationToken)).Dispose();
+            throw new NotSupportedException("The fake only supports GetAsJsonAsync handlers that throw.");
         }
+
+        public HttpResponseMessage Send(HttpRequestMessage request) => throw new NotSupportedException();
+        public RequestResult<TResult> GetAsJson<TResult>(string url) => throw new NotSupportedException();
 
         public void AddHeader(string key, string value) => throw new NotSupportedException();
         public void RemoveHeader(string key) => throw new NotSupportedException();
@@ -169,7 +246,6 @@ public class AccClientTests
         public Task<HttpStatusCode> DeleteAsync(string url, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public RequestResult<TResult> GetAsJson<TResult>(string url, Headers headers) => throw new NotSupportedException();
         public Task<RequestResult<TResult>> GetAsJsonAsync<TResult>(string url, Headers headers, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<RequestResult<TResult>> GetAsJsonAsync<TResult>(string url, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public RequestResult<TResult> PostAsJson<TResult>(string url, HttpContent content) => throw new NotSupportedException();
         public RequestResult<TResult> PostAsJson<TResult>(string url, object body) => throw new NotSupportedException();
         public RequestResult<TResult> PostAsJson<TResult>(string url, object body, Headers headers) => throw new NotSupportedException();
@@ -184,6 +260,5 @@ public class AccClientTests
         public Task<HttpStatusCode> PutAsync(string url, object body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public RequestResult<TResult> SendAsJson<TResult>(HttpRequestMessage request) => throw new NotSupportedException();
         public Task<RequestResult<TResult>> SendAsJsonAsync<TResult>(HttpRequestMessage request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 }

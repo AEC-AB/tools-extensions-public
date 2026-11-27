@@ -65,7 +65,9 @@ public class AccClient(IExtensionHttpClient client)
         RequestResult<GetTopFoldersResponse.Root> response;
         try
         {
-            response = _client.GetAsJson<GetTopFoldersResponse.Root>($"project/v1/hubs/{hubId}/projects/{projectId}/topFolders");
+            response = _client
+                .GetAsJsonAsync<GetTopFoldersResponse.Root>($"project/v1/hubs/{hubId}/projects/{projectId}/topFolders", cancellationToken)
+                .GetAwaiter().GetResult();
         }
         catch (HttpRequestException e)
         {
@@ -85,11 +87,9 @@ public class AccClient(IExtensionHttpClient client)
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
 
         HttpResponseMessage response;
-        string json;
         try
         {
-            response = _client.Send(request);
-            json = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+            response = _client.SendAsync(request, cancellationToken).GetAwaiter().GetResult();
         }
         catch (HttpRequestException e)
         {
@@ -103,6 +103,16 @@ public class AccClient(IExtensionHttpClient client)
 
         using (response)
         {
+            string json;
+            try
+            {
+                json = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+            }
+            catch (HttpRequestException e)
+            {
+                throw new AccRequestException(NoConnectionMessage, e);
+            }
+
             if (!response.IsSuccessStatusCode)
                 throw AccRequestException.FromStatus(response.StatusCode, FolderWhat, FolderCheck);
 

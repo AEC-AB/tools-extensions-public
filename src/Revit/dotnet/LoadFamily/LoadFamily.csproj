@@ -3,7 +3,7 @@
   <PropertyGroup>
     <ExtensionId>LoadFamily</ExtensionId>
     <Authors>AEC</Authors>
-    <Version>0.0.3</Version>
+    <Version>1.0.0</Version>
     <Title>LoadFamily</Title>
     <Description>Load multi families into Revit model</Description>
     <PackageTags>Revit;Assistant;Extension;Automation</PackageTags>
@@ -14,5 +14,34 @@
 
   <ItemGroup>
     <None Include="Icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+  <!--
+    #1669 proof of concept: the AI functions need the AiFunction contract, which is not published yet.
+    Only Revit 2027 builds them, against prerelease CW.Assistant.Extensions packages packed locally from
+    the contract branch. Build with:
+      dotnet build LoadFamily.csproj -c "Debug 2027" -p:RestoreAdditionalProjectSources=<folder with the packages>
+    Remove this block, and the 2027 settings, once the contract and Revit 2027 are in Directory.Build.props.
+  -->
+  <ItemGroup>
+    <AllRevitVersion Include="2027" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="$(Configuration.Contains('2027'))">
+    <MainRevitVersion>2027</MainRevitVersion>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RevitVersion>2027.2.0</RevitVersion>
+    <DefineConstants>R2027;R2019_OR_GREATER;R2020_OR_GREATER;R2021_OR_GREATER;R2022_OR_GREATER;R2023_OR_GREATER;R2024_OR_GREATER;R2025_OR_GREATER;R2026_OR_GREATER;R2027_OR_GREATER;R2027_OR_LESS</DefineConstants>
+    <UseWPF>true</UseWPF>
+    <AiFunctionContractVersion Condition="'$(AiFunctionContractVersion)' == ''">26.12.0-poc1669.1</AiFunctionContractVersion>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MainRevitVersion)' == '2027'">
+    <PackageReference Update="CW.Assistant.Extensions.Revit.2027" Version="$(AiFunctionContractVersion)" />
+    <PackageReference Update="CW.Assistant.Extensions.Contracts" Version="$(AiFunctionContractVersion)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MainRevitVersion)' != '2027'">
+    <Compile Remove="AiFunctions\**" />
   </ItemGroup>
 </Project>

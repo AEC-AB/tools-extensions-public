@@ -66,3 +66,16 @@ After the operation completes, a result message is shown with a one-line summary
 Each family name in the breakdown is shown without the `.rfa` extension. Families that could not be found on disk are noted with `(file not found)`.
 
 All loaded family symbols are automatically activated so they are immediately available for placement.
+---
+
+## Use from the Assistant chat (Revit 2027, preview)
+
+In Revit 2027 the Assistant's AI can also find and load families for you when you ask in the chat, for example "load the door families from our library folder". It uses three functions of this extension:
+
+| Function | What it does | Changes the model |
+|---|---|---|
+| `findFamilyFiles` | Lists the `.rfa` files in a folder. | No |
+| `listLoadedFamilies` | Lists the families already in the model, optionally for one category. | No |
+| `loadFamilies` | Loads the given files. Families already in the model are skipped unless the AI asks to overwrite them. | Yes |
+
+Each `loadFamilies` call is one step in Revit's undo history. Before it runs, the Assistant checks the script in auto mode or asks you in manual mode. If a load fails, check that the file exists, is reachable, and was saved in this Revit version or older.

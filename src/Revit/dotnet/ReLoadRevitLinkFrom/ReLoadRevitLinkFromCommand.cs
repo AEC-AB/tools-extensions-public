@@ -29,6 +29,10 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
         if (document is null)
             return Result.Text.Failed("Revit has no active model open. Open the host model and run the task again.");
 
+        // Links are reloaded from the host model's Autodesk Docs project, so a local host model fails for every link.
+        if (!document.IsModelInCloud)
+            return Result.Text.Failed("The active model is not a cloud model. Open the host model from Autodesk Docs and run the task again.");
+
         var client = new AccClient(args.AutodeskClient!);
 
         try

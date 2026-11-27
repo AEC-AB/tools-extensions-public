@@ -1,5 +1,4 @@
 using CW.Assistant.Extensions;
-using System.Text.RegularExpressions;
 
 namespace ReLoadRevitLinkFrom;
 
@@ -101,13 +100,17 @@ internal class LinksAutoFillCollector : IRevitAutoFillCollector<ReLoadRevitLinkF
             }
 
         }
-        catch { }
+        // A Revit API error leaves the list empty; the user can still type the link names.
+        catch (Autodesk.Revit.Exceptions.ApplicationException) { }
         return result;
     }
 
     public static string GetLinkName(RevitLinkType link)
     {
-        return Regex.Split(GetTypeName(link), ".rvt").First();
+        // Everything before the first ".rvt", so "A.rvt : 2 : location" gives "A". Case-sensitive, as before.
+        var typeName = GetTypeName(link);
+        var index = typeName.IndexOf(".rvt", StringComparison.Ordinal);
+        return index < 0 ? typeName : typeName.Substring(0, index);
     }
 
     // Read the type name through built-in parameters; LookupParameter("Type Name") is localized

@@ -2,9 +2,9 @@ namespace ReLoadRevitLinkFrom.Utils;
 
 internal static class ShapeBuilderUtils
 {
-    private static double _radius = 1;
+    private static readonly double _radius = 1;
     private static double _halfRadius => _radius / 2;
-    private static double _height = 2;
+    private static readonly double _height = 2;
 
     public static BRepBuilder CylinderBuilder()
     {

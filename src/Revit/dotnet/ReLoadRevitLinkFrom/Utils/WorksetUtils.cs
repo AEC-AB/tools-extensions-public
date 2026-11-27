@@ -4,7 +4,7 @@ internal class WorksetUtils
 {
     public static void OpenWorkset(Document document, Workset workset, CancellationToken? cancellationToken)
     {
-        var application = new UIApplication(document.Application);
+        using var application = new UIApplication(document.Application);
 
         using var group = new TransactionGroup(document, "Open worksets");
         group.Start();
@@ -45,7 +45,9 @@ internal class WorksetUtils
         table.SetActiveWorksetId(worksetId);
         try
         {
-            var transaction = new Transaction(document, "Create element");
+            // Disposing a started transaction rolls it back, so a failure here does not leave it open
+            // when OpenWorkset restores the view and rolls back its transaction group.
+            using var transaction = new Transaction(document, "Create element");
             transaction.Start();
 
             var element = DirectShape.CreateElement(document, categoryId);
@@ -66,7 +68,8 @@ internal class WorksetUtils
     {
         // View3D also covers walkthroughs and other non-isometric views whose type is not a ThreeDimensional
         // view family type, so only view types from the ThreeDimensional family are valid for CreateIsometric.
-        var viewTypeIds = new FilteredElementCollector(document)
+        using var collector = new FilteredElementCollector(document);
+        var viewTypeIds = collector
             .OfClass(typeof(ViewFamilyType))
             .OfType<ViewFamilyType>()
             .Where(x => x.ViewFamily == ViewFamily.ThreeDimensional)

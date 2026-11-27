@@ -57,10 +57,9 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
             linkLoadResults.Links.AddRange(ReloadFromList(document, linksToReplace, linkReferences, args.UnloadLinks));
 
             if (!linkLoadResults.Any())
-                if (args.ReloadMode == ReloadMode.List)
-                    return Result.Text.Failed("None of the selected links are in the model. Check the Links list.");
-                else
-                    return Result.Text.Succeeded("All links are reloaded");
+                return args.ReloadMode == ReloadMode.List
+                    ? Result.Text.Failed("None of the selected links are in the model. Check the Links list.")
+                    : Result.Text.Succeeded("All links are reloaded");
 
             return linkLoadResults;
         }
@@ -309,13 +308,19 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
         var result = ReloadLink(region, projectGuid, linkReference, linkType);
         var linkFileStatus = linkType.GetLinkedFileStatus();
 
-        if (linkWorkset is not null && unloadLink && linkFileStatus != LinkedFileStatus.LocallyUnloaded)
+        if (unloadLink)
         {
-            linkType.UnloadLocally(null);
-        }
-        else if (unloadLink && linkFileStatus != LinkedFileStatus.Unloaded)
-        {
-            linkType.Unload(null);
+            // In a workshared model only unload for this user. Unload would change the shared state for
+            // everyone, so it is never called there, also not when the link is already locally unloaded.
+            if (linkWorkset is not null)
+            {
+                if (linkFileStatus != LinkedFileStatus.LocallyUnloaded)
+                    linkType.UnloadLocally(null);
+            }
+            else if (linkFileStatus != LinkedFileStatus.Unloaded)
+            {
+                linkType.Unload(null);
+            }
         }
 
         return result;
@@ -364,21 +369,11 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
         if (ExternalServiceRegistry.GetService(ExternalServices.BuiltInExternalServices.ExternalResourceService) is not { } externalResourceService)
             throw new InvalidInputException(Bim360NotLoaded);
 
-        var server_ids = externalResourceService.GetRegisteredServerIds();
-
-        foreach (var server_id in server_ids)
-        {
-            var server = externalResourceService.GetServer(server_id);
-
-            if (server is not IExternalResourceServer resourceServer)
-                continue;
-
-            if (resourceServer.GetName() == "BIM 360")
-                return resourceServer;
-
-        }
-
-        throw new InvalidInputException(Bim360NotLoaded);
+        return externalResourceService.GetRegisteredServerIds()
+            .Select(externalResourceService.GetServer)
+            .OfType<IExternalResourceServer>()
+            .FirstOrDefault(x => x.GetName() == "BIM 360")
+            ?? throw new InvalidInputException(Bim360NotLoaded);
     }
 #endif
 }

@@ -4,7 +4,7 @@ internal class WorksetUtils
 {
     public static void OpenWorkset(Document document, Workset workset, CancellationToken? cancellationToken)
     {
-        using var application = new UIApplication(document.Application);
+        var application = new UIApplication(document.Application);
 
         using var group = new TransactionGroup(document, "Open worksets");
         group.Start();

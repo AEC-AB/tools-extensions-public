@@ -40,16 +40,16 @@ public class LoadFamilyCommand : IRevitExtension<LoadFamilyArgs>
                 continue;
             }
 
-            var result = LoadSingleFamily(document, path, args);
+            var result = FamilyLoader.Load(document, path, args.OverwriteIfFound, args.OverwriteIfInUse, args.OverwriteParameterValues);
             switch (result)
             {
-                case FamilyLoadResult.Loaded:
+                case FamilyLoadStatus.Loaded:
                     loadedNames.Add(name);
                     break;
-                case FamilyLoadResult.Skipped:
+                case FamilyLoadStatus.Skipped:
                     skippedNames.Add(name);
                     break;
-                case FamilyLoadResult.Failed:
+                case FamilyLoadStatus.Failed:
                     failedNames.Add(name);
                     break;
             }
@@ -78,92 +78,9 @@ public class LoadFamilyCommand : IRevitExtension<LoadFamilyArgs>
     private static List<string> ResolveFamilyPaths(LoadFamilyArgs args)
     {
         if (args.Mode == LoadMode.LoadFromDirectory)
-        {
-            if (string.IsNullOrWhiteSpace(args.FamilyDirectory) || !Directory.Exists(args.FamilyDirectory))
-                return [];
-
-            var searchOption = args.IncludeSubDirectories
-                ? SearchOption.AllDirectories
-                : SearchOption.TopDirectoryOnly;
-
-            return [.. Directory.GetFiles(args.FamilyDirectory, "*.rfa", searchOption)];
-        }
+            return FamilyLoader.FindFamilyFiles(args.FamilyDirectory, args.IncludeSubDirectories);
 
         return args.FamilyPaths.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
-    }
-
-    private static FamilyLoadResult LoadSingleFamily(Document document, string path, LoadFamilyArgs args)
-    {
-        var familyName = Path.GetFileNameWithoutExtension(path);
-
-        // Revit's IFamilyLoadOptions.OnFamilyFound is not reliably invoked in all Revit versions.
-        // Pre-check existence and usage via FilteredElementCollector so control flow never depends
-        // on the callback being called.
-        var existingFamily = new FilteredElementCollector(document)
-            .OfClass(typeof(Family))
-            .Cast<Family>()
-            .FirstOrDefault(f => f.Name.Equals(familyName, StringComparison.OrdinalIgnoreCase));
-
-        if (existingFamily is not null)
-        {
-            if (!args.OverwriteIfFound)
-                return FamilyLoadResult.Skipped;
-
-            if (!args.OverwriteIfInUse && IsFamilyInUse(document, existingFamily))
-                return FamilyLoadResult.Skipped;
-        }
-
-        using var transaction = new Transaction(document, $"Load Family: {familyName}");
-        transaction.Start();
-
-        // FamilyLoadOptions is still passed so Revit versions that do invoke the callback
-        // can apply OverwriteParameterValues correctly.
-        var familyLoadArgs = new FamilyLoadArgs(args.OverwriteIfFound, args.OverwriteIfInUse, args.OverwriteParameterValues);
-        var options = new FamilyLoadOptions(familyLoadArgs);
-        document.LoadFamily(path, options, out var family);
-
-        // For overwrites, Revit may return false and skip the callback entirely, but the
-        // overwrite is still applied inside the transaction. Use our pre-check as the
-        // authoritative signal rather than the return value.
-        if (existingFamily is not null)
-        {
-            ActivateFamilySymbols(document, family ?? existingFamily);
-            var r = transaction.Commit();
-            return r == TransactionStatus.Committed ? FamilyLoadResult.Loaded : FamilyLoadResult.Failed;
-        }
-
-        // New family — family must be non-null for a successful load.
-        if (family is null)
-        {
-            transaction.RollBack();
-            return FamilyLoadResult.Failed;
-        }
-
-        ActivateFamilySymbols(document, family);
-        var transactionResult = transaction.Commit();
-        return transactionResult == TransactionStatus.Committed ? FamilyLoadResult.Loaded : FamilyLoadResult.Failed;
-    }
-
-    private static bool IsFamilyInUse(Document document, Family family)
-    {
-        foreach (var symbolId in family.GetFamilySymbolIds())
-        {
-            if (new FilteredElementCollector(document)
-                    .WherePasses(new FamilyInstanceFilter(document, symbolId))
-                    .GetElementCount() > 0)
-                return true;
-        }
-        return false;
-    }
-
-    private static void ActivateFamilySymbols(Document document, Family family)
-    {
-        foreach (var id in family.GetFamilySymbolIds())
-        {
-            var symbol = document.GetElement(id) as FamilySymbol;
-            if (symbol?.IsActive == false)
-                symbol.Activate();
-        }
     }
 
     private static string BuildSummary(List<string> loaded, List<string> skipped, List<string> failed)
@@ -185,12 +102,5 @@ public class LoadFamilyCommand : IRevitExtension<LoadFamilyArgs>
             lines.Add($"  Failed:  {string.Join(", ", failed)}");
 
         return string.Join("\n", lines);
-    }
-
-    private enum FamilyLoadResult
-    {
-        Loaded,
-        Skipped,
-        Failed
     }
 }

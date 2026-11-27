@@ -1,6 +1,6 @@
-﻿using System.IO;
-using System.Text;
+﻿﻿using System.Text;
 using ReLoadRevitLinkFrom.ACC;
+using ReLoadRevitLinkFrom.Parsing;
 using ReLoadRevitLinkFrom.Utils;
 
 #if !R2022_OR_GREATER
@@ -27,26 +27,24 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
         var document = context.UIApplication.ActiveUIDocument?.Document;
 
         if (document is null)
-            return Result.Text.Failed("Revit has no active model open");
-
-        var message = string.Empty;
+            return Result.Text.Failed("Revit has no active model open. Open the host model and run the task again.");
 
         var client = new AccClient(args.AutodeskClient!);
 
-#if R2022_OR_GREATER
-        _projectId = document.GetProjectId();
-        _hubId = document.GetHubId();
-#else
-        _bim360Server ??= GetBim360Server();
-        _projectId = args.ProjectId;
-        _hubId = args.HubId;
-#endif
-
-        using var linkCollector = new FilteredElementCollector(document);
-        var allLinks = linkCollector.OfClass(typeof(RevitLinkType)).OfType<RevitLinkType>().Where(x => LinkPassesFilter(x, args)).ToList();
-
         try
         {
+#if R2022_OR_GREATER
+            _projectId = document.GetProjectId();
+            _hubId = document.GetHubId();
+#else
+            _bim360Server ??= GetBim360Server();
+            _projectId = args.ProjectId?.Trim();
+            _hubId = args.HubId?.Trim();
+#endif
+
+            using var linkCollector = new FilteredElementCollector(document);
+            var allLinks = linkCollector.OfClass(typeof(RevitLinkType)).OfType<RevitLinkType>().Where(x => LinkPassesFilter(x, args)).ToList();
+
             var linkReferences = GetLinkReferences(args, client, context);
 
             var linkLoadResults = new ReloadLinkResults();
@@ -57,19 +55,19 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
 
             if (!linkLoadResults.Any())
                 if (args.ReloadMode == ReloadMode.List)
-                    return Result.Text.Failed("No links matching the given names");
+                    return Result.Text.Failed("None of the selected links are in the model. Check the Links list.");
                 else
                     return Result.Text.Succeeded("All links are reloaded");
 
             return linkLoadResults;
         }
-        catch (OperationCanceledException cancelled)
+        catch (InvalidInputException invalidInput)
         {
-            return Result.Text.Failed(cancelled.Message);
+            return Result.Text.Failed(invalidInput.Message);
         }
-        catch (InvalidOperationException invalidOperation)
+        catch (AccRequestException accRequest)
         {
-            return Result.Text.Failed(invalidOperation.Message);
+            return Result.Text.Failed(accRequest.Message);
         }
     }
 
@@ -89,86 +87,69 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
 
     private List<LinkReference> GetLinkReferences(ReLoadRevitLinkFromArgs args, AccClient client, IRevitExtensionContext context)
     {
-        if (_projectId is null)
-            throw new InvalidOperationException("Project Id is null");
+        if (string.IsNullOrWhiteSpace(_projectId))
+#if R2022_OR_GREATER
+            throw new InvalidInputException("Could not read the Autodesk Docs project of the active model. Open a cloud model and run the task again.");
+#else
+            throw new InvalidInputException("Project ID is empty. Enter the Project ID (required for Revit 2021 and older).");
+#endif
 
         switch (args.ReloadOption)
         {
             case ReloadOptionEnum.FolderId:
-                if (string.IsNullOrEmpty(args.FolderId))
-                    throw new InvalidOperationException("Please enter the Folder ID");
+                if (string.IsNullOrWhiteSpace(args.FolderId))
+                    throw new InvalidInputException("Folder ID is empty. Enter the Folder ID.");
 
-                return GetLinkReferencesFromFolderId(args.FolderId!, client, _projectId);
+                return GetLinkReferencesFromFolderId(args.FolderId!.Trim(), client, _projectId!);
 
             case ReloadOptionEnum.FolderPath:
-                if (string.IsNullOrEmpty(args.FolderPath))
-                    throw new InvalidOperationException("Please enter Reload From location");
                 var folderId = GetEndFolderId(args, client);
-
-                if (folderId is null)
-                    throw new InvalidOperationException("Folder not found");
-
-                return GetLinkReferencesFromFolderId(folderId, client, _projectId);
+                return GetLinkReferencesFromFolderId(folderId, client, _projectId!);
 
             case ReloadOptionEnum.Variable:
 
                 var value = context.GetVariableValue("Files");
 
                 if (value is null)
-                    throw new InvalidOperationException("Required 'Files' variable not found");
-
-                if (string.IsNullOrEmpty(value))
-                    throw new InvalidOperationException("Variable 'Files' is empty");
-
-                var lines = value.Split('\n').ToList();
-
-                return lines.Select(x =>
-                {
-                    var parts = x.Split(';');
-#if R2022_OR_GREATER
-                    if (parts.Length < 2)
-                        throw new InvalidOperationException($"Invalid format in 'Files' variable line '{x}'. Expected 'Project/Folder/File.rvt;{{ModelGuid}}'.");
-#else
-                    if (parts.Length != 3)
-                        throw new InvalidOperationException($"Invalid format in 'Files' variable line '{x}'. Expected 'Project/Folder/File.rvt;{{ModelGuid}};{{ModelItemUrn}}'.");
-#endif
-
-                    var fileName = Path.GetFileName(parts[0]);
-
-                    if (!Guid.TryParse(parts[1], out var guidValue))
-                        throw new InvalidOperationException("Invalid Guid in 'Files' variable");
+                    throw new InvalidInputException("The 'Files' variable is missing. Add a variable named 'Files' to the task.");
 
 #if R2022_OR_GREATER
-                    return new LinkReference(fileName, guidValue);
+                return FilesVariableParser.Parse(value, requireItemUrn: false)
+                    .Select(x => new LinkReference(x.FileName, x.ModelGuid))
+                    .ToList();
 #else
-                    return new LinkReference(fileName, guidValue, parts[2], _projectId!);
+                return FilesVariableParser.Parse(value, requireItemUrn: true)
+                    .Select(x => new LinkReference(x.FileName, x.ModelGuid, x.ItemUrn!, _projectId!))
+                    .ToList();
 #endif
-                }).ToList();
 
             default:
-                throw new InvalidOperationException("Invalid Reload Option");
+                throw new InvalidInputException("Unknown Reload Option. Select a Reload Option in the task.");
         }
     }
 
     private static List<LinkReference> GetLinkReferencesFromFolderId(string folderId, AccClient client, string projectId)
     {
         var subContents = client.GetFolderContents(projectId, folderId);
-        if (subContents.Included is null)
-            throw new Exception("No links found in the folder");
-
-        var included = subContents.Included;
-        return included.Where(IsValidLinkReference)
+        var references = (subContents.Included ?? [])
+            .Where(IsValidLinkReference)
 #if R2022_OR_GREATER
             .Select(x => new LinkReference(x.Attributes.DisplayName!, x.Attributes.Extension.Data.ModelGuid!.Value))
 #else
             .Select(x => new LinkReference(x.Attributes.DisplayName!, x.Attributes.Extension.Data.ModelGuid!.Value, x.Attributes.Extension.Data.OriginalItemUrn!, projectId))
 #endif
             .ToList();
+
+        if (references.Count == 0)
+            throw new InvalidInputException("The folder has no Revit cloud models. Check the Folder ID or Folder Path.");
+
+        return references;
     }
 
     private static bool IsValidLinkReference(ACC.Responses.GetFolderContentResponse.Included included)
     {
-        return included.Attributes.Extension.Data.ModelGuid.HasValue
+        // Attributes, Extension and Data are non-nullable in the response records, but the JSON may omit them.
+        return included.Attributes?.Extension?.Data?.ModelGuid is not null
             && included.Attributes.DisplayName is not null
 #if !R2022_OR_GREATER
             && included.Attributes.Extension.Data.OriginalItemUrn is not null
@@ -189,16 +170,28 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
 
             if (linkReference is null)
             {
-                linkLoadResults.Add(new ReloadLinkResult { LinkName = linkName, Success = false, ErrorMessage = "Link not found in the list" });
+                linkLoadResults.Add(new ReloadLinkResult { LinkName = linkName, Success = false, ErrorMessage = "No model with this name in the new location. Check the file name." });
                 continue;
             }
 
             try
             {
                 var result = ReloadLink(document, linkToReplace, linkReference, unloadLink);
-                linkLoadResults.Add(new ReloadLinkResult { LinkName = linkReference.DisplayName, Success = result == LinkLoadResultType.LinkLoaded });
+                var success = result == LinkLoadResultType.LinkLoaded;
+                linkLoadResults.Add(new ReloadLinkResult
+                {
+                    LinkName = linkReference.DisplayName,
+                    Success = success,
+                    ErrorMessage = success ? null : DescribeLoadResult(result),
+                });
             }
-            catch (Exception e)
+            // Revit API failures and the workset helper's InvalidOperationException only affect this link.
+            // OperationCanceledException is not caught, so cancelling stops the whole run.
+            catch (Autodesk.Revit.Exceptions.ApplicationException e)
+            {
+                linkLoadResults.Add(new ReloadLinkResult { LinkName = linkReference.DisplayName, Success = false, ErrorMessage = e.Message });
+            }
+            catch (InvalidOperationException e)
             {
                 linkLoadResults.Add(new ReloadLinkResult { LinkName = linkReference.DisplayName, Success = false, ErrorMessage = e.Message });
             }
@@ -207,59 +200,61 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
         return linkLoadResults;
     }
 
-    private string? GetEndFolderId(ReLoadRevitLinkFromArgs args, AccClient client)
+    private static string DescribeLoadResult(LinkLoadResultType result)
     {
-        var subFolders = args.FolderPath!.Replace("/", "\\").Split('\\').Select(x => x.ToLower()).ToList();
-
-        if (_projectId is null)
-            throw new Exception("Failed to get folder id, Project Id is null");
-
-        if (_hubId is null)
-            throw new Exception("Failed to get folder id, Hub Id is null");
-
-        var topFolders = client.GetTopFolders(_hubId, _projectId);
-        var projectFilesFolder = topFolders.Data.FirstOrDefault(x => NameEquals(x.Attributes.Name, subFolders.ElementAt(0)));
-
-        if (projectFilesFolder is null)
-            return null;
-
-        var folderContent = client.GetFolderContents(_projectId, projectFilesFolder.Id);
-
-        var firstSubFolder = folderContent.Data.FirstOrDefault(x => NameEquals(x.Attributes.Name, subFolders.ElementAt(1)));
-
-        if (firstSubFolder is null)
-            return string.Empty;
-
-        var i = 2;
-        var endFolder = GetFolderId(subFolders, i, client, _projectId, firstSubFolder);
-        return endFolder?.Id;
+        return result switch
+        {
+            LinkLoadResultType.LinkNotFound => "Revit could not find the model in the new location. Check that it exists and that you have access to it.",
+            LinkLoadResultType.LinkNotOpenable => "Revit could not open the model. Check that it is a Revit model saved in this Revit version or older.",
+            LinkLoadResultType.LinkOpenAsHost => "The model is open in Revit. Close it and run the task again.",
+            LinkLoadResultType.SameModelAsHost or LinkLoadResultType.SameCentralModelAsHost => "The new location points to the host model itself. Check the new location.",
+            LinkLoadResultType.ExternalServerMissing => "The BIM 360 add-in is not loaded in Revit. Load it and run the task again.",
+            _ => $"Revit did not load the link ({result}). Reload it in Manage Links to see why.",
+        };
     }
 
-    private bool NameEquals(string name, string value)
+    private string GetEndFolderId(ReLoadRevitLinkFromArgs args, AccClient client)
     {
-        if (name.ToLower() == value)
-            return true;
+        var segments = FolderPathParser.Split(args.FolderPath);
 
-        return false;
+        if (string.IsNullOrWhiteSpace(_hubId))
+#if R2022_OR_GREATER
+            throw new InvalidInputException("Could not read the Autodesk Docs hub of the active model. Open a cloud model and run the task again.");
+#else
+            throw new InvalidInputException("Hub ID is empty. Enter the Hub ID (required with Folder Path on Revit 2021 and older).");
+#endif
+
+        var topFolders = client.GetTopFolders(_hubId!, _projectId!);
+        var topFolder = (topFolders.Data ?? []).FirstOrDefault(x => FolderPathParser.NameEquals(x.Attributes?.Name, segments[0]));
+
+        if (topFolder is null)
+            throw FolderNotFound(segments, 0);
+
+        var folderId = topFolder.Id;
+
+        for (var i = 1; i < segments.Count; i++)
+        {
+            _cancellationToken?.ThrowIfCancellationRequested();
+
+            var folderContents = client.GetFolderContents(_projectId!, folderId);
+            var subFolder = (folderContents.Data ?? []).FirstOrDefault(x => x.Type == "folders" && FolderPathParser.NameEquals(x.Attributes?.Name, segments[i]));
+
+            if (subFolder is null)
+                throw FolderNotFound(segments, i);
+
+            folderId = subFolder.Id;
+        }
+
+        return folderId;
     }
 
-    public ACC.Responses.GetFolderContentResponse.Data? GetFolderId(List<string> subFolders, int i, AccClient client, string projectId, ACC.Responses.GetFolderContentResponse.Data topFolder)
+    private static InvalidInputException FolderNotFound(List<string> segments, int index)
     {
-        _cancellationToken?.ThrowIfCancellationRequested();
+        if (index == 0)
+            return new InvalidInputException($"Folder '{segments[0]}' not found in the project. Check the Folder Path; it usually starts with 'Project Files'.");
 
-        if (i < subFolders.Count)
-        {
-            var folderContents = client.GetFolderContents(projectId, topFolder.Id);
-            var endFolder = folderContents.Data.Where(x => NameEquals(x.Attributes.Name, subFolders.ElementAt(i))).FirstOrDefault();
-            if (endFolder == null)
-                return null;
-            i++;
-            return GetFolderId(subFolders, i, client, projectId, endFolder);
-        }
-        else
-        {
-            return topFolder;
-        }
+        var parent = string.Join("/", segments.Take(index));
+        return new InvalidInputException($"Folder '{segments[index]}' not found in '{parent}'. Check the Folder Path.");
     }
 
     private LinkLoadResultType ReloadLink(Document document, RevitLinkType linkType, LinkReference linkReference, bool unloadLink)
@@ -325,17 +320,19 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
         };
 
         if (_bim360Server is null)
-            throw new InvalidOperationException("BIM 360 Server was not set before reloading the link");
+            throw new InvalidOperationException(Bim360NotLoaded);
 
         using var externalResourceReference = new ExternalResourceReference(_bim360Server.GetServerId(), Dictionary_ExternalResource, string.Empty, string.Empty);
         var result = linkType.LoadFrom(externalResourceReference, null);
         return result.LoadResult;
     }
 
+    private const string Bim360NotLoaded = "The BIM 360 add-in is not loaded in Revit. Check that it is installed and enabled, restart Revit, and run the task again.";
+
     private static IExternalResourceServer GetBim360Server()
     {
-        var externalResourceService = ExternalServiceRegistry.GetService(ExternalServices.BuiltInExternalServices.ExternalResourceService) ??
-            throw new NullReferenceException("Failed to get ExternalResourceService");
+        if (ExternalServiceRegistry.GetService(ExternalServices.BuiltInExternalServices.ExternalResourceService) is not { } externalResourceService)
+            throw new InvalidInputException(Bim360NotLoaded);
 
         var server_ids = externalResourceService.GetRegisteredServerIds();
 
@@ -346,12 +343,12 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
             if (server is not IExternalResourceServer resourceServer)
                 continue;
 
-            if (resourceServer.GetName() == "BIM 360")
+            if (resourceServer.GetName() == "BIM 360")
                 return resourceServer;
 
         }
 
-        throw new Exception($"Failed to get BIM 360 server");
+        throw new InvalidInputException(Bim360NotLoaded);
     }
 #endif
 }

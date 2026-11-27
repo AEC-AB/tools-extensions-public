@@ -43,6 +43,8 @@ internal static class FolderPathParser
 
 internal static class FilesVariableParser
 {
+    private static readonly char[] InvalidPathChars = ['"', '<', '>', '|'];
+
     /// <summary>
     /// Parses the 'Files' variable. Each non-blank line is <c>Path/File.rvt;ModelGuid</c>,
     /// with <c>;ModelItemUrn</c> appended when <paramref name="requireItemUrn"/> is true (Revit 2021 and older).
@@ -70,6 +72,10 @@ internal static class FilesVariableParser
             var partsValid = requireItemUrn ? parts.Length == 3 : parts.Length >= 2;
             if (!partsValid)
                 throw new InvalidInputException($"Line '{line}' in the 'Files' variable has the wrong format. Use {expected}.");
+
+            // Path.GetFileName throws for these characters on .NET Framework (Revit 2019 to 2024), so check first.
+            if (parts[0].IndexOfAny(InvalidPathChars) >= 0 || parts[0].Any(char.IsControl))
+                throw new InvalidInputException($"Line '{line}' in the 'Files' variable has the wrong format. Remove quotes and the characters < > |. Use {expected}.");
 
             var fileName = Path.GetFileName(parts[0]);
             if (string.IsNullOrEmpty(fileName))

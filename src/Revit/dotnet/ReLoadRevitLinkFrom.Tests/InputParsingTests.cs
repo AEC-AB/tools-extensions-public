@@ -123,4 +123,18 @@ public class FilesVariableParserTests
         Assert.Contains($"'{line.Trim()}'", e.Message);
         Assert.Contains(reason, e.Message);
     }
+
+    [Theory]
+    [InlineData("\"Project/Folder/A.rvt\";" + Guid1)]
+    [InlineData("Project/Folder/<A>.rvt;" + Guid1)]
+    [InlineData("Project/Fol|der/A.rvt;" + Guid1)]
+    [InlineData("Project/Fol\tder/A.rvt;" + Guid1)]
+    public void Parse_rejects_characters_that_are_invalid_in_a_path(string line)
+    {
+        // On .NET Framework (Revit 2019 to 2024) Path.GetFileName throws for these, so the parser must catch them first.
+        var e = Assert.Throws<InvalidInputException>(() => FilesVariableParser.Parse(line, requireItemUrn: false));
+
+        Assert.Contains("wrong format", e.Message);
+        Assert.Contains("Remove quotes", e.Message);
+    }
 }

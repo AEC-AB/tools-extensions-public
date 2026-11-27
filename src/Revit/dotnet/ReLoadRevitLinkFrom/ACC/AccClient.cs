@@ -65,9 +65,7 @@ public class AccClient(IExtensionHttpClient client)
         RequestResult<GetTopFoldersResponse.Root> response;
         try
         {
-            response = _client
-                .GetAsJsonAsync<GetTopFoldersResponse.Root>($"project/v1/hubs/{hubId}/projects/{projectId}/topFolders", cancellationToken)
-                .GetAwaiter().GetResult();
+            response = RunOffUiThread(() => _client.GetAsJsonAsync<GetTopFoldersResponse.Root>($"project/v1/hubs/{hubId}/projects/{projectId}/topFolders", cancellationToken));
         }
         catch (HttpRequestException e)
         {
@@ -89,7 +87,7 @@ public class AccClient(IExtensionHttpClient client)
         HttpResponseMessage response;
         try
         {
-            response = _client.SendAsync(request, cancellationToken).GetAwaiter().GetResult();
+            response = RunOffUiThread(() => _client.SendAsync(request, cancellationToken));
         }
         catch (HttpRequestException e)
         {
@@ -150,6 +148,14 @@ public class AccClient(IExtensionHttpClient client)
 
         return uri;
     }
+
+    /// <summary>
+    /// Commands run on Revit's UI thread. Blocking there on the host's async call deadlocks Revit if that call
+    /// resumes on the captured UI context, so the call is started on a thread-pool thread, which has no such context.
+    /// Exceptions, including a cancel, are rethrown unchanged.
+    /// </summary>
+    private static T RunOffUiThread<T>(Func<Task<T>> call) =>
+        Task.Run(call).GetAwaiter().GetResult();
 
     private static AccRequestException UnexpectedNextLink() =>
         new("Autodesk Docs returned folder contents in an unexpected format. Try again later.");

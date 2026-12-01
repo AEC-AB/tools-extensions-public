@@ -10,9 +10,13 @@ using FluentFTP;
 namespace StreamBim;
 
 [SupportedOSPlatform("windows")]
-internal static class StreamBimContentBrowsing
+internal sealed class StreamBimContentBrowsing : IDisposable
 {
-    internal static async Task<OnlineBrowserLocation> GetLocationAsync(
+    private readonly StreamBimBrowseConnection _connection = new();
+
+    public void Dispose() => _connection.Dispose();
+
+    internal async Task<OnlineBrowserLocation> GetLocationAsync(
         string applicationName,
         string projectValue,
         OnlineBrowserItemReference reference,
@@ -29,8 +33,6 @@ internal static class StreamBimContentBrowsing
             throw new InvalidOperationException("Select a StreamBIM project before resolving a saved file.");
         }
 
-        var credentials = StreamBimCredentialProvider.TryGetUserCredentials(applicationName)
-            ?? throw new InvalidOperationException("StreamBIM credentials were not found.");
         var projectPath = StreamBimPathHelper.NormalizeProjectPath(projectValue);
         var relativeValue = StreamBimPathHelper.NormalizeRelativePath(reference.Value);
         if (string.IsNullOrWhiteSpace(relativeValue))
@@ -47,13 +49,11 @@ internal static class StreamBimContentBrowsing
         string relativeFolderPath;
         FtpObjectType? resolvedType = null;
 
-        using var client = await StreamBimFtpClientFactory.CreateAndConnectClientAsync(credentials, cancellationToken);
         if (wildcardSegmentIndex >= 0)
         {
             relativeFolderPath = string.Join("/", segments.Take(wildcardSegmentIndex));
-            var folderInfo = await client.GetObjectInfo(
-                StreamBimPathHelper.CombineFtpPath(projectPath, relativeFolderPath),
-                token: cancellationToken);
+            var folderInfo = await _connection.ReadAsync(applicationName, client => client.GetObjectInfo(
+                StreamBimPathHelper.CombineFtpPath(projectPath, relativeFolderPath), token: cancellationToken), cancellationToken);
             if (!string.IsNullOrEmpty(relativeFolderPath) && folderInfo?.Type != FtpObjectType.Directory)
             {
                 throw new InvalidOperationException($"Saved StreamBIM path '{reference.Value}' could not resolve its containing folder.");
@@ -61,9 +61,8 @@ internal static class StreamBimContentBrowsing
         }
         else
         {
-            var item = await client.GetObjectInfo(
-                StreamBimPathHelper.CombineFtpPath(projectPath, relativeValue),
-                token: cancellationToken);
+            var item = await _connection.ReadAsync(applicationName, client => client.GetObjectInfo(
+                StreamBimPathHelper.CombineFtpPath(projectPath, relativeValue), token: cancellationToken), cancellationToken);
             if (item is null)
             {
                 throw new InvalidOperationException($"Saved StreamBIM item '{reference.Value}' was not found in project '{projectValue}'.");
@@ -110,7 +109,7 @@ internal static class StreamBimContentBrowsing
         return new OnlineBrowserLocation { Item = resolvedItem, Folders = breadcrumb };
     }
 
-    internal static async Task<OnlineBrowserPage> GetChildrenAsync(
+    internal async Task<OnlineBrowserPage> GetChildrenAsync(
         string applicationName,
         string projectValue,
         OnlineBrowserPageRequest request,
@@ -125,18 +124,13 @@ internal static class StreamBimContentBrowsing
             throw new InvalidOperationException("Select a StreamBIM project before browsing its files.");
         }
 
-        var credentials = StreamBimCredentialProvider.TryGetUserCredentials(applicationName)
-            ?? throw new InvalidOperationException("StreamBIM credentials were not found.");
-
         var projectPath = StreamBimPathHelper.NormalizeProjectPath(projectValue);
         var relativeParentPath = string.IsNullOrWhiteSpace(request.ParentId)
             ? string.Empty
             : StreamBimPathHelper.NormalizeRelativePath(request.ParentId);
 
-        using var client = await StreamBimFtpClientFactory.CreateAndConnectClientAsync(credentials, cancellationToken);
-        var listing = await client.GetListing(
-            StreamBimPathHelper.CombineFtpPath(projectPath, relativeParentPath),
-            cancellationToken);
+        var listing = await _connection.ReadAsync(applicationName, client => client.GetListing(
+            StreamBimPathHelper.CombineFtpPath(projectPath, relativeParentPath), cancellationToken), cancellationToken);
 
         var items = listing
             .Where(item => item.Type is FtpObjectType.File or FtpObjectType.Directory)

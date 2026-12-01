@@ -4,11 +4,15 @@ using CW.Assistant.Extensions.Contracts.Browsing;
 namespace StreamBIMUploader;
 
 [SupportedOSPlatform("windows")]
-public sealed class StreamBimTargetFolderBrowser : IOnlineBrowser<StreamBIMUploaderArgs>
+public sealed class StreamBimTargetFolderBrowser : IOnlineBrowser<StreamBIMUploaderArgs>, IOnlineBrowserSession
 {
+    private readonly StreamBimContentBrowsing _browser = new();
+
+    public void Dispose() => _browser.Dispose();
+
     public Task<OnlineBrowserPage> GetChildrenAsync(StreamBIMUploaderArgs args, OnlineBrowserPageRequest request, CancellationToken cancellationToken) =>
-        StreamBimContentBrowsing.GetChildrenAsync(args.ApplicationName, args.ProjectValue, request, cancellationToken);
+        _browser.GetChildrenAsync(args.ApplicationName, args.ProjectValue, request, cancellationToken);
 
     public Task<OnlineBrowserLocation> GetLocationAsync(StreamBIMUploaderArgs args, OnlineBrowserItemReference reference, CancellationToken cancellationToken) =>
-        StreamBimContentBrowsing.GetLocationAsync(args.ApplicationName, args.ProjectValue, reference, cancellationToken);
+        _browser.GetLocationAsync(args.ApplicationName, args.ProjectValue, reference, cancellationToken);
 }

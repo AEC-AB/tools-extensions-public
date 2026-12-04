@@ -129,8 +129,9 @@ internal sealed class StreamBimContentBrowsing : IDisposable
             ? string.Empty
             : StreamBimPathHelper.NormalizeRelativePath(request.ParentId);
 
-        var listing = await _connection.ReadAsync(applicationName, client => client.GetListing(
-            StreamBimPathHelper.CombineFtpPath(projectPath, relativeParentPath), cancellationToken), cancellationToken);
+        var path = StreamBimPathHelper.CombineFtpPath(projectPath, relativeParentPath);
+        var listing = await _connection.ReadAsync(applicationName,
+            client => StreamBimFolderListing.ReadAsync(client, path, cancellationToken), cancellationToken);
 
         var items = listing
             .Where(item => item.Type is FtpObjectType.File or FtpObjectType.Directory)

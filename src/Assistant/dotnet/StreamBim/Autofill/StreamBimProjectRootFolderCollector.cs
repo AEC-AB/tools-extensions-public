@@ -20,7 +20,7 @@ internal static class StreamBimProjectRootFolderCollector
         }
 
         using var client = await StreamBimFtpClientFactory.CreateAndConnectClientAsync(credentials, cancellationToken);
-        var listing = await client.GetListing("/", cancellationToken);
+        var listing = await StreamBimFolderListing.ReadAsync(client, "/", cancellationToken);
         foreach (var item in listing)
         {
             if (item.Type != FtpObjectType.Directory)

@@ -31,11 +31,14 @@ partial class Build : NukeBuild
         }
 
         var currentBranch = repo.Head;
-        // A pull request checkout has only the remote-tracking branch, so fall back from 'main' to 'origin/main'.
-        var otherBranch = repo.Branches[PullRequestBaseBranch] ?? repo.Branches[$"origin/{PullRequestBaseBranch}"];
+        // A pull request checkout has only the remote-tracking branch, so resolve 'main' as 'origin/main' first.
+        // The local branch is only a fallback, so a stale local branch on a developer machine does not win.
+        var otherBranch = PullRequestBaseBranch.StartsWith("origin/", StringComparison.Ordinal)
+            ? repo.Branches[PullRequestBaseBranch]
+            : repo.Branches[$"origin/{PullRequestBaseBranch}"] ?? repo.Branches[PullRequestBaseBranch];
         if (currentBranch?.Tip == null || otherBranch?.Tip == null)
         {
-            BuildAllProjects($"Base branch '{PullRequestBaseBranch}' (or 'origin/{PullRequestBaseBranch}') not found or has no commits.");
+            BuildAllProjects($"Base branch '{PullRequestBaseBranch}' not found or has no commits.");
             return;
         }
 
@@ -50,13 +53,26 @@ partial class Build : NukeBuild
 
         var changedFiles = changes
             .Where(x => x.Status is ChangeKind.Added or ChangeKind.Modified or ChangeKind.Deleted or ChangeKind.Renamed)
-            .Select(x => x.Path)
+            .SelectMany(x => new[] { x.Path, x.OldPath })
+            .Where(path => !string.IsNullOrEmpty(path))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(project => project, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        // Files outside src/ (other than docs and images) and repo-wide build inputs can affect every project.
+        var buildWideChange = changedFiles.FirstOrDefault(path =>
+            Path.GetFileName(path).ToLowerInvariant() is "nuget.config" or "global.json" or "directory.packages.props"
+            || (!path.StartsWith("src/", StringComparison.OrdinalIgnoreCase)
+                && !path.StartsWith("docs/", StringComparison.OrdinalIgnoreCase)
+                && Path.GetExtension(path).ToLowerInvariant() is not (".md" or ".png" or ".svg" or ".jpg" or ".gif")));
+        if (buildWideChange != null)
+        {
+            BuildAllProjects($"Changed file '{buildWideChange}' can affect all projects.");
+            return;
+        }
+
         var changedPropsFiles = changedFiles
-            .Where(path => Path.GetFileName(path) == "Directory.Build.props")
+            .Where(path => Path.GetFileName(path) is "Directory.Build.props" or "Directory.Build.targets")
             .ToList();
 
         var changedSourceFiles = changedFiles
@@ -65,7 +81,7 @@ partial class Build : NukeBuild
 
         var projectsToBuild = new List<string>();
 
-        // If any Directory.Build.props files changed, rebuild all projects in the corresponding integration (all projects in subdirectories of the changed props file)
+        // If any Directory.Build.props or Directory.Build.targets files changed, rebuild all projects in the corresponding integration (all projects in subdirectories of the changed props file)
         if (changedPropsFiles.Count > 0)
         {
             var changedProps = changedPropsFiles

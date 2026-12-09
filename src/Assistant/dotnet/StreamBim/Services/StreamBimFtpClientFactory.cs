@@ -20,13 +20,14 @@ internal static class StreamBimFtpClientFactory
         for (var attempt = 0; ; attempt++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var client = new AsyncFtpClient();
-            client.Config.RetryAttempts = 5;
-            bool connected = false;
+            AsyncFtpClient? pendingClient = new();
             try
             {
-                await client.Connect(profile, cancellationToken);
-                connected = true;
+                pendingClient.Config.RetryAttempts = 5;
+                await pendingClient.Connect(profile, cancellationToken);
+                // The caller owns the connected client.
+                var client = pendingClient;
+                pendingClient = null;
                 return client;
             }
             catch (Exception exception) when (attempt < 2 && StreamBimExceptionHelper.IsTransientFtpFailure(exception))
@@ -34,8 +35,7 @@ internal static class StreamBimFtpClientFactory
             }
             finally
             {
-                if (!connected)
-                    client.Dispose();
+                pendingClient?.Dispose();
             }
             await Task.Delay(1000, cancellationToken);
         }

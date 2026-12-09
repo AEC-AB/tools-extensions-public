@@ -16,11 +16,11 @@ internal sealed class StreamBimBrowseConnection : IDisposable
     internal async Task<T> ReadAsync<T>(string applicationName, Func<AsyncFtpClient, Task<T>> read, CancellationToken cancellationToken)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        bool retry = _applicationName == applicationName && _client?.IsConnected == true;
-        if (!retry)
+        bool reusingConnection = _applicationName == applicationName && _client?.IsConnected == true;
+        if (!reusingConnection)
             ResetConnection();
 
-        while (true)
+        for (int attempt = 0; ; attempt++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (_client is null)
@@ -32,24 +32,23 @@ internal sealed class StreamBimBrowseConnection : IDisposable
             }
 
             bool completed = false;
+            bool retry = reusingConnection && attempt == 0;
             try
             {
                 var result = await read(_client);
                 completed = true;
                 return result;
             }
-            catch (FtpMissingSocketException) when (retry) { }
-            catch (FtpCommandException exception) when (retry && exception.CompletionCode is "421" or "425" or "426") { }
-            catch (IOException) when (retry) { }
-            catch (SocketException) when (retry) { }
-            catch (TimeoutException) when (retry) { }
+            catch (FtpMissingSocketException) when (retry) { continue; }
+            catch (FtpCommandException exception) when (retry && exception.CompletionCode is "421" or "425" or "426") { continue; }
+            catch (IOException) when (retry) { continue; }
+            catch (SocketException) when (retry) { continue; }
+            catch (TimeoutException) when (retry) { continue; }
             finally
             {
                 if (!completed)
                     ResetConnection();
             }
-
-            retry = false;
         }
     }
 

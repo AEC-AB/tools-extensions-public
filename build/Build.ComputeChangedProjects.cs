@@ -23,11 +23,19 @@ partial class Build : NukeBuild
         var sourceDir = NormalizePath(Path.Combine(repositoryRoot, "src"));
         using var repo = new Repository(gitFolder);
 
+        // GITHUB_BASE_REF is set but empty on push and workflow_dispatch runs: there is no base to diff against.
+        if (string.IsNullOrWhiteSpace(PullRequestBaseBranch))
+        {
+            BuildAllProjects("No pull request base branch is set (not a pull request run).");
+            return;
+        }
+
         var currentBranch = repo.Head;
-        var otherBranch = repo.Branches[PullRequestBaseBranch];
+        // A pull request checkout has only the remote-tracking branch, so fall back from 'main' to 'origin/main'.
+        var otherBranch = repo.Branches[PullRequestBaseBranch] ?? repo.Branches[$"origin/{PullRequestBaseBranch}"];
         if (currentBranch?.Tip == null || otherBranch?.Tip == null)
         {
-            BuildAllProjects($"Base branch '{PullRequestBaseBranch}' not found or has no commits.");
+            BuildAllProjects($"Base branch '{PullRequestBaseBranch}' (or 'origin/{PullRequestBaseBranch}') not found or has no commits.");
             return;
         }
 

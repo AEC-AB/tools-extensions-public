@@ -52,8 +52,8 @@ foreach (var pair in new[] { ("invalid-ifc", "not an IFC"), ("empty-ifc", "") })
     var path = Path.Join(fixtureDirectory, Path.GetFileName(pair.Item1) + ".ifc"); File.WriteAllText(path, pair.Item2);
     tests.Add(new(pair.Item1, original.Ids, path, "technical_error", false, Error: "IO_ERROR"));
 }
-tests.Add(new("missing-ifc", original.Ids, Path.Combine(fixtureDirectory, "absent.ifc"), "technical_error", false, Error: "IFC_FILE_MISSING"));
-tests.Add(new("missing-ids", Path.Combine(fixtureDirectory, "absent.ids"), original.Ifc, "technical_error", false, Error: "IDS_FILE_MISSING"));
+tests.Add(new("missing-ifc", original.Ids, Path.Join(fixtureDirectory, "absent.ifc"), "technical_error", false, Error: "IFC_FILE_MISSING"));
+tests.Add(new("missing-ids", Path.Join(fixtureDirectory, "absent.ids"), original.Ifc, "technical_error", false, Error: "IDS_FILE_MISSING"));
 void ResourceFixture(string id, string sourceId, string expected, Action<XDocument> change)
 {
     var source = tests.Single(t => t.Id == sourceId);
@@ -91,7 +91,7 @@ await using var engine = new EngineSession();
 foreach (var test in tests)
 {
     var report = await ValidationService.ValidateAsync(test.Ifc, test.Ids, engine, CancellationToken.None);
-    Reports.Write(report, Path.Combine(output, "cases", (results.Count + 1).ToString("D3")));
+    Reports.Write(report, Path.Join(output, "cases", (results.Count + 1).ToString("D3")));
     var matched = report.Status == test.Expected && report.BcfSchemaValidated &&
         report.IfcSha256Before == report.IfcSha256After && report.IdsSha256Before == report.IdsSha256After &&
         (test.Warning is null || report.Warnings.Any(w => w.Code == test.Warning)) &&
@@ -101,7 +101,7 @@ foreach (var test in tests)
     if (!matched) { mismatches++; Console.Error.WriteLine($"MISMATCH {test.Id}: expected {test.Expected}, actual {report.Status}; {JsonSerializer.Serialize(report.Errors)}"); }
     results.Add(new { test.Id, test.Official, expected = test.Expected, actual = report.Status, matched, report.FailedChecks });
 }
-File.WriteAllText(Path.Combine(output, "test-results.json"), JsonSerializer.Serialize(new { total = tests.Count, officialCases = 334, integrationCases = tests.Count - 334, matched = tests.Count - mismatches, mismatches, results }, JsonConfig.Options));
+File.WriteAllText(Path.Join(output, "test-results.json"), JsonSerializer.Serialize(new { total = tests.Count, officialCases = 334, integrationCases = tests.Count - 334, matched = tests.Count - mismatches, mismatches, results }, JsonConfig.Options));
 Console.WriteLine($"{tests.Count - mismatches}/{tests.Count} expected outcomes matched; {mismatches} mismatches.");
 return mismatches == 0 ? 0 : 1;
 

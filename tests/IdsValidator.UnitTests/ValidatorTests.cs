@@ -18,15 +18,15 @@ namespace IdsValidatorTests;
 public sealed class ValidatorTests : IDisposable
 {
     private const string GlobalId = "1hqIFTRjfV6AWq_bMtnZwI";
-    private readonly string directory = Path.Combine(Path.GetTempPath(), "ids-unit-tests", Guid.NewGuid().ToString("N"));
+    private readonly string directory = Path.Join(Path.GetTempPath(), "ids-unit-tests", Guid.NewGuid().ToString("N"));
     private readonly string ifc;
     private readonly string ids;
 
     public ValidatorTests()
     {
         Directory.CreateDirectory(directory);
-        ifc = Path.Combine(directory, "model.ifc");
-        ids = Path.Combine(directory, "rules.ids");
+        ifc = Path.Join(directory, "model.ifc");
+        ids = Path.Join(directory, "rules.ids");
         File.WriteAllText(ifc, """
             ISO-10303-21;
             HEADER;
@@ -328,7 +328,7 @@ public sealed class ValidatorTests : IDisposable
     {
         ChangeIds(d => d.Descendants(Name("value")).Single().Element(Name("simpleValue"))!.Value = "Expected wall");
         var result = await Validate();
-        Reports.Write(result, Path.Combine(directory, "reports"));
+        Reports.Write(result, Path.Join(directory, "reports"));
         Assert.True(result.BcfSchemaValidated);
         Assert.Equal("requirements_failed", result.Status);
         var violation = Assert.Single(result.Violations);
@@ -361,7 +361,7 @@ public sealed class ValidatorTests : IDisposable
     public async Task Passed_report_has_no_bcf_issues()
     {
         var result = await Validate();
-        Reports.Write(result, Path.Combine(directory, "reports"));
+        Reports.Write(result, Path.Join(directory, "reports"));
         Assert.Equal("passed", result.Status);
         Assert.True(result.BcfSchemaValidated);
         using var archive = ZipFile.OpenRead(result.BcfPath!);
@@ -386,18 +386,20 @@ public sealed class ValidatorTests : IDisposable
         Assert.Equal(3, archive.Entries.Count(e => e.FullName.EndsWith("markup.bcf")));
         var views = archive.Entries.Where(e => e.FullName.EndsWith(".bcfv")).ToArray();
         Assert.Equal(2, views.Length);
-        foreach (var entry in views)
+        foreach (var stream in views.Select(entry => entry.Open()))
         {
-            using var stream = entry.Open();
-            var component = Assert.Single(XDocument.Load(stream).Descendants("Component"));
-            Assert.Equal(GlobalId, (string?)component.Attribute("IfcGuid"));
+            using (stream)
+            {
+                var component = Assert.Single(XDocument.Load(stream).Descendants("Component"));
+                Assert.Equal(GlobalId, (string?)component.Attribute("IfcGuid"));
+            }
         }
     }
 
     [Fact]
     public void Report_output_cannot_overwrite_an_input()
     {
-        var source = Path.Combine(directory, "report.json");
+        var source = Path.Join(directory, "report.json");
         File.WriteAllText(source, "source input");
         var result = new ValidationReport { IfcPath = source, IdsPath = ids };
         Assert.Throws<ArgumentException>(() => Reports.Write(result, directory));

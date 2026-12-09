@@ -1,0 +1,276 @@
+using System.Globalization;
+using System.Text.Json;
+using IdsValidator;
+using Xunit;
+
+namespace IdsValidatorTests;
+
+public sealed class StandardsRegressionTests : IDisposable
+{
+    private readonly string directory = Path.Join(Path.GetTempPath(), "ids-standards-tests", Guid.NewGuid().ToString("N"));
+    private const string GlobalId = "1hqIFTRjfV6AWq_bMtnZwI";
+    private const string Range = "<xs:restriction base='xs:double'><xs:minInclusive value='1'/><xs:maxInclusive value='5'/></xs:restriction>";
+
+    private async Task<ValidationReport> Validate(string data, string applicability, string requirement, string schema = "IFC4", string minimum = "1")
+    {
+        Directory.CreateDirectory(directory);
+        var ifc = Path.Join(directory, "model.ifc");
+        var ids = Path.Join(directory, "rules.ids");
+        File.WriteAllText(ifc, $$"""
+            ISO-10303-21;
+            HEADER;
+            FILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');
+            FILE_NAME('model.ifc','2026-12-09T00:00:00',(),(),'Unit tests','Unit tests','');
+            FILE_SCHEMA(('{{schema}}'));
+            ENDSEC;
+            DATA;
+            {{data}}
+            #20=IFCPROJECT('2hqIFTRjfV6AWq_bMtnZwI',$,'Test project',$,$,$,$,$,#21);
+            #21=IFCUNITASSIGNMENT((#22));
+            #22=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);
+            ENDSEC;
+            END-ISO-10303-21;
+            """);
+        File.WriteAllText(ids, $$"""
+            <ids xmlns="http://standards.buildingsmart.org/IDS" xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xsi:schemaLocation="http://standards.buildingsmart.org/IDS http://standards.buildingsmart.org/IDS/1.0/ids.xsd">
+              <info><title>Standards regression</title></info>
+              <specifications><specification name="Regression" identifier="REGRESSION" ifcVersion="{{schema}}">
+                <applicability minOccurs="{{minimum}}" maxOccurs="unbounded">{{applicability}}</applicability>
+                <requirements>{{requirement}}</requirements>
+              </specification></specifications>
+            </ids>
+            """);
+        await using var engine = new EngineSession();
+        var result = await ValidationService.ValidateAsync(ifc, ids, engine, CancellationToken.None);
+        Assert.Empty(result.Errors);
+        Assert.True(result.Complete);
+        Assert.Equal(result.IfcSha256Before, result.IfcSha256After);
+        Assert.Equal(result.IdsSha256Before, result.IdsSha256After);
+        return result;
+    }
+
+    private static string Entity(string name) => $"<entity><name><simpleValue>{name}</simpleValue></name></entity>";
+    private static string Property(string? value = null, string? dataType = null, string? cardinality = null) =>
+        $"<property{(dataType is null ? "" : $" dataType='{dataType}'")}{(cardinality is null ? "" : $" cardinality='{cardinality}'")}><propertySet><simpleValue>TestProperties</simpleValue></propertySet><baseName><simpleValue>Code</simpleValue></baseName>{(value is null ? "" : $"<value>{value}</value>")}</property>";
+
+    private static string Model(string owner, string property, string extra = "") => owner switch
+    {
+        "material" => $"#1=IFCMATERIAL('Test material',$,$);\n{property}\n#3=IFCMATERIALPROPERTIES('TestProperties',$,(#2),#1);\n{extra}",
+        "profile" => $"#1=IFCRECTANGLEPROFILEDEF(.AREA.,'Test profile',$,1.,1.);\n{property}\n#3=IFCPROFILEPROPERTIES('TestProperties',$,(#2),#1);\n{extra}",
+        "wall" => $"#1=IFCWALL('{GlobalId}',$,'Test wall',$,$,$,$,$,$);\n{property}\n#3=IFCPROPERTYSET('0hqIFTRjfV6AWq_bMtnZwI',$,'TestProperties',$,(#2));\n#4=IFCRELDEFINESBYPROPERTIES('3hqIFTRjfV6AWq_bMtnZwI',$,$,$,(#1),#3);\n{extra}",
+        "type" => $"#1=IFCWALLTYPE('{GlobalId}',$,'Test type',$,$,(#3),$,$,$,.NOTDEFINED.);\n{property}\n#3=IFCPROPERTYSET('0hqIFTRjfV6AWq_bMtnZwI',$,'TestProperties',$,(#2));\n{extra}",
+        _ => throw new ArgumentException("Unknown fixture owner", nameof(owner))
+    };
+
+    private static string EntityName(string owner) => owner switch
+    { "material" => "IFCMATERIAL", "profile" => "IFCRECTANGLEPROFILEDEF", "wall" => "IFCWALL", "type" => "IFCWALLTYPE", _ => throw new ArgumentException("Unknown fixture owner") };
+
+    [Theory]
+    [InlineData("material", "$")]
+    [InlineData("profile", "$")]
+    [InlineData("material", "IFCLABEL('')")]
+    [InlineData("profile", "IFCLABEL('')")]
+    public async Task Prohibited_resource_property_must_be_absent_even_when_empty(string owner, string value)
+    {
+        var report = await Validate(Model(owner, $"#2=IFCPROPERTYSINGLEVALUE('Code',$,{value},$);"), Entity(EntityName(owner)), Property(cardinality: "prohibited"));
+        Assert.Equal("requirements_failed", report.Status);
+        Assert.Equal(1, report.FailedChecks);
+    }
+
+    [Theory]
+    [InlineData("material")]
+    [InlineData("profile")]
+    public async Task Prohibited_resource_property_passes_when_absent(string owner)
+    {
+        var report = await Validate(Model(owner, "#2=IFCPROPERTYSINGLEVALUE('Other',$,$,$);"), Entity(EntityName(owner)), Property(cardinality: "prohibited"));
+        Assert.Equal("passed", report.Status);
+    }
+
+    [Theory]
+    [InlineData("IFC4", "property", false)]
+    [InlineData("IFC4", "property", true)]
+    [InlineData("IFC4", "attribute", false)]
+    [InlineData("IFC4", "attribute", true)]
+    [InlineData("IFC2X3", "property", false)]
+    [InlineData("IFC2X3", "property", true)]
+    [InlineData("IFC2X3", "attribute", false)]
+    [InlineData("IFC2X3", "attribute", true)]
+    public async Task Material_applicability_keeps_candidates_after_property_or_attribute(string schema, string facet, bool withEntity)
+    {
+        var data = Model("wall", "#2=IFCPROPERTYSINGLEVALUE('Code',$,IFCLABEL('X'),$);",
+            $"#5=IFCMATERIAL('Concrete'{(schema == "IFC4" ? ",$,$" : "")});\n#6=IFCRELASSOCIATESMATERIAL('0hqIFTRjfV6AWq_bMtnZwJ',$,$,$,(#1),#5);");
+        if (schema == "IFC2X3") data = data.Replace(",$,$,$,$,$,$);", ",$,$,$,$,$);");
+        var applicability = (withEntity ? Entity("IFCWALL") : "") +
+            (facet == "property" ? Property("<simpleValue>X</simpleValue>", "IFCLABEL") : "<attribute><name><simpleValue>Name</simpleValue></name><value><simpleValue>Test wall</simpleValue></value></attribute>") +
+            "<material><value><simpleValue>Concrete</simpleValue></value></material>";
+        var report = await Validate(data, applicability,
+            "<attribute><name><simpleValue>Name</simpleValue></name><value><simpleValue>Expected wall</simpleValue></value></attribute>", schema, minimum: "0");
+        Assert.Equal(1, report.ElementsChecked);
+        Assert.Equal("requirements_failed", report.Status);
+        Assert.Equal(GlobalId, Assert.Single(report.Violations).GlobalId);
+    }
+
+    public static IEnumerable<object[]> CollectionCases()
+    {
+        foreach (var owner in new[] { "material", "profile", "wall", "type" })
+        foreach (var kind in new[] { "list", "enumeration", "table", "bounded" })
+        {
+            yield return [owner, kind, "2.", "100.", true, "requirements_failed"];
+            yield return [owner, kind, "100.", "2.", true, "requirements_failed"];
+            yield return [owner, kind, "2.", "3.", true, "passed"];
+            yield return [owner, kind, "2.", "100.", false, "passed"];
+        }
+    }
+
+    private static string Collection(string kind, string first, string second) => kind switch
+    {
+        "list" => $"#2=IFCPROPERTYLISTVALUE('Code',$,(IFCREAL({first}),IFCREAL({second})),$);",
+        "enumeration" => $"#2=IFCPROPERTYENUMERATEDVALUE('Code',$,(IFCREAL({first}),IFCREAL({second})),$);",
+        "table" => $"#2=IFCPROPERTYTABLEVALUE('Code',$,(IFCREAL({first})),(IFCREAL({second})),$,$,$,$);",
+        "bounded" => $"#2=IFCPROPERTYBOUNDEDVALUE('Code',$,IFCREAL({second}),IFCREAL({first}),$,$);",
+        _ => throw new ArgumentException("Unknown collection kind")
+    };
+
+    [Theory]
+    [MemberData(nameof(CollectionCases))]
+    public async Task Ranges_check_every_collection_value_and_simple_values_check_any(string owner, string kind, string first, string second, bool range, string expected)
+    {
+        var report = await Validate(Model(owner, Collection(kind, first, second)), Entity(EntityName(owner)),
+            Property(range ? Range : "<simpleValue>2</simpleValue>", "IFCREAL"));
+        Assert.Equal(expected, report.Status);
+        if (expected == "requirements_failed") Assert.Equal(1, report.FailedChecks);
+    }
+
+    [Theory]
+    [InlineData("material", "#23", "2", "passed", "2")]
+    [InlineData("profile", "#23", "2", "passed", "2")]
+    [InlineData("material", "#23", "0.002", "requirements_failed", "2")]
+    [InlineData("profile", "#23", "0.002", "requirements_failed", "2")]
+    [InlineData("material", "$", "0.002", "passed", "0.002")]
+    [InlineData("profile", "$", "0.002", "passed", "0.002")]
+    public async Task Explicit_property_units_override_project_units_in_checks_and_evidence(string owner, string unit, string expectedValue, string status, string evidence)
+    {
+        var report = await Validate(Model(owner, $"#2=IFCPROPERTYSINGLEVALUE('Code',$,IFCLENGTHMEASURE(2.),{unit});", "#23=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);"), Entity(EntityName(owner)),
+            Property($"<simpleValue>{expectedValue}</simpleValue>", "IFCLENGTHMEASURE"));
+        Assert.Equal(status, report.Status);
+        var actual = JsonSerializer.SerializeToElement(Assert.Single(report.Findings).Actual, JsonConfig.Options);
+        var value = actual.GetProperty("engineEvidence").GetProperty("actual").EnumerateArray().Single(v => v.GetProperty("field").GetString() == "PropertyValue").GetProperty("value");
+        Assert.Equal(double.Parse(evidence, CultureInfo.InvariantCulture), double.Parse(value.ToString(), CultureInfo.InvariantCulture));
+    }
+
+    [Theory]
+    [InlineData("material")]
+    [InlineData("profile")]
+    [InlineData("wall")]
+    [InlineData("type")]
+    public async Task Enumeration_restrictions_retain_any_match_semantics(string owner)
+    {
+        const string enumeration = "<xs:restriction base='xs:double'><xs:enumeration value='2'/><xs:enumeration value='3'/></xs:restriction>";
+        var report = await Validate(Model(owner, Collection("list", "2.", "100.")), Entity(EntityName(owner)), Property(enumeration, "IFCREAL"));
+        Assert.Equal("passed", report.Status);
+    }
+
+    [Theory]
+    [InlineData("material", "list")]
+    [InlineData("profile", "list")]
+    [InlineData("material", "enumeration")]
+    [InlineData("profile", "enumeration")]
+    [InlineData("material", "bounded")]
+    [InlineData("profile", "bounded")]
+    public async Task Collection_values_use_their_explicit_units(string owner, string kind)
+    {
+        var property = kind switch
+        {
+            "list" => "#2=IFCPROPERTYLISTVALUE('Code',$,(IFCLENGTHMEASURE(2.),IFCLENGTHMEASURE(3.)),#23);",
+            "enumeration" => "#2=IFCPROPERTYENUMERATEDVALUE('Code',$,(IFCLENGTHMEASURE(2.),IFCLENGTHMEASURE(3.)),#24);\n#24=IFCPROPERTYENUMERATION('Codes',(IFCLENGTHMEASURE(2.),IFCLENGTHMEASURE(3.)),#23);",
+            "bounded" => "#2=IFCPROPERTYBOUNDEDVALUE('Code',$,IFCLENGTHMEASURE(3.),IFCLENGTHMEASURE(2.),#23,$);",
+            _ => throw new ArgumentException("Unknown fixture kind")
+        };
+        var report = await Validate(Model(owner, property, "#23=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);"), Entity(EntityName(owner)), Property(Range, "IFCLENGTHMEASURE"));
+        Assert.Equal("passed", report.Status);
+    }
+
+    [Theory]
+    [InlineData("material")]
+    [InlineData("profile")]
+    public async Task Equal_table_values_keep_their_distinct_axis_units(string owner)
+    {
+        var report = await Validate(Model(owner, "#2=IFCPROPERTYTABLEVALUE('Code',$,(IFCLENGTHMEASURE(2.)),(IFCLENGTHMEASURE(2.)),$,#23,#22,$);",
+            "#23=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);"), Entity(EntityName(owner)), Property(Range, "IFCLENGTHMEASURE"));
+        Assert.Equal("requirements_failed", report.Status);
+        Assert.Contains("0.002,2", JsonSerializer.Serialize(Assert.Single(report.Violations).Actual));
+    }
+
+    public static IEnumerable<object[]> UnitCases()
+    {
+        const string dimensions = "#26=IFCDIMENSIONALEXPONENTS(1,0,0,0,0,0,0);";
+        foreach (var owner in new[] { "material", "profile" })
+        {
+            yield return [owner, "IFCLENGTHMEASURE", "2.", "0.6096", "#23=IFCCONVERSIONBASEDUNIT(#26,.LENGTHUNIT.,'Foot',#24);\n#24=IFCMEASUREWITHUNIT(IFCREAL(0.3048),#25);\n#25=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);\n" + dimensions];
+            yield return [owner, "IFCAREAMEASURE", "2.", "0.000002", "#23=IFCSIUNIT(*,.AREAUNIT.,.MILLI.,.SQUARE_METRE.);"];
+            yield return [owner, "IFCVOLUMEMEASURE", "2.", "0.000000002", "#23=IFCSIUNIT(*,.VOLUMEUNIT.,.MILLI.,.CUBIC_METRE.);"];
+            yield return [owner, "IFCMASSMEASURE", "2.", "2", "#23=IFCSIUNIT(*,.MASSUNIT.,.KILO.,.GRAM.);"];
+            yield return [owner, "IFCTHERMODYNAMICTEMPERATUREMEASURE", "20.", "293.15", "#23=IFCSIUNIT(*,.THERMODYNAMICTEMPERATUREUNIT.,$,.DEGREE_CELSIUS.);"];
+            yield return [owner, "IFCTHERMODYNAMICTEMPERATUREMEASURE", "68.", "293.15", "#23=IFCCONVERSIONBASEDUNITWITHOFFSET(#26,.THERMODYNAMICTEMPERATUREUNIT.,'Fahrenheit',#24,459.67);\n#24=IFCMEASUREWITHUNIT(IFCREAL(0.5555555555555556),#25);\n#25=IFCSIUNIT(*,.THERMODYNAMICTEMPERATUREUNIT.,$,.KELVIN.);\n#26=IFCDIMENSIONALEXPONENTS(0,0,0,0,1,0,0);"];
+            yield return [owner, "IFCMASSDENSITYMEASURE", "2.", "2000000000", "#23=IFCDERIVEDUNIT((#24,#25),.MASSDENSITYUNIT.,$);\n#24=IFCDERIVEDUNITELEMENT(#26,1);\n#25=IFCDERIVEDUNITELEMENT(#22,-3);\n#26=IFCSIUNIT(*,.MASSUNIT.,.KILO.,.GRAM.);"];
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(UnitCases))]
+    public async Task Explicit_units_convert_to_standard_si_values(string owner, string type, string raw, string expected, string unitDefinition)
+    {
+        var report = await Validate(Model(owner, $"#2=IFCPROPERTYSINGLEVALUE('Code',$,{type}({raw}),#23);", unitDefinition),
+            Entity(EntityName(owner)), Property($"<simpleValue>{expected}</simpleValue>", type));
+        Assert.True(report.Status == "passed", JsonSerializer.Serialize(report.Findings, JsonConfig.Options));
+        var actual = JsonSerializer.SerializeToElement(Assert.Single(report.Findings).Actual, JsonConfig.Options);
+        var value = actual.GetProperty("engineEvidence").GetProperty("actual").EnumerateArray()
+            .Single(v => v.GetProperty("field").GetString() == "PropertyValue").GetProperty("value");
+        var expectedNumber = double.Parse(expected, CultureInfo.InvariantCulture);
+        Assert.InRange(double.Parse(value.ToString(), CultureInfo.InvariantCulture), expectedNumber * (1 - 1e-12), expectedNumber * (1 + 1e-12));
+    }
+
+    [Theory]
+    [InlineData("material")]
+    [InlineData("profile")]
+    [InlineData("wall")]
+    public async Task Bounded_properties_cannot_hide_a_missing_range_endpoint_with_a_setpoint(string owner)
+    {
+        var report = await Validate(Model(owner, "#2=IFCPROPERTYBOUNDEDVALUE('Code',$,$,$,$,IFCREAL(2.));"),
+            Entity(EntityName(owner)), Property(Range, "IFCREAL"));
+        Assert.Equal("requirements_failed", report.Status);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Range_applicability_rejects_a_collection_with_one_out_of_range_value(bool withEntity)
+    {
+        var report = await Validate(Model("wall", Collection("list", "2.", "100.")),
+            (withEntity ? Entity("IFCWALL") : "") + Property(Range, "IFCREAL"),
+            "<attribute><name><simpleValue>Name</simpleValue></name><value><simpleValue>Expected wall</simpleValue></value></attribute>", minimum: "0");
+        Assert.Equal("passed", report.Status);
+        Assert.Equal(0, report.ElementsChecked);
+    }
+
+    [Theory]
+    [InlineData("3.", "100.", "passed")]
+    [InlineData("100.", "3.", "requirements_failed")]
+    public async Task Ordinary_ranges_keep_occurrence_properties_ahead_of_type_properties(string ownValue, string typeValue, string expected)
+    {
+        var report = await Validate(Model("wall", Collection("list", "2.", ownValue), $$"""
+            #5=IFCWALLTYPE('0hqIFTRjfV6AWq_bMtnZwJ',$,'Test type',$,$,(#6),$,$,$,.NOTDEFINED.);
+            #6=IFCPROPERTYSET('2hqIFTRjfV6AWq_bMtnZwJ',$,'TestProperties',$,(#7));
+            #7=IFCPROPERTYLISTVALUE('Code',$,(IFCREAL(2.),IFCREAL({{typeValue}})),$);
+            #8=IFCRELDEFINESBYTYPE('3hqIFTRjfV6AWq_bMtnZwJ',$,$,$,(#1),#5);
+            """), Entity("IFCWALL"), Property(Range, "IFCREAL"));
+        Assert.Equal(expected, report.Status);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+    }
+}

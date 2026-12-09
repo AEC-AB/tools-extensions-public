@@ -22,11 +22,13 @@ public sealed class EngineSession : IAsyncDisposable
         services.AddTransient<StandardEntityBinder>();
         services.AddTransient<StandardPropertyBinder>();
         services.AddTransient<StandardAttributeBinder>();
+        services.AddTransient<StandardMaterialBinder>();
         services.Configure<IdsBinderFactoryOptions>(o =>
         {
             o.DefaultBinderMappings[typeof(Xbim.InformationSpecifications.IfcTypeFacet)] = typeof(StandardEntityBinder);
             o.DefaultBinderMappings[typeof(Xbim.InformationSpecifications.IfcPropertyFacet)] = typeof(StandardPropertyBinder);
             o.DefaultBinderMappings[typeof(Xbim.InformationSpecifications.AttributeFacet)] = typeof(StandardAttributeBinder);
+            o.DefaultBinderMappings[typeof(Xbim.InformationSpecifications.MaterialFacet)] = typeof(StandardMaterialBinder);
         });
         return services.BuildServiceProvider();
     }

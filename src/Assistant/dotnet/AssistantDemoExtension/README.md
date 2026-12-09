@@ -1,6 +1,6 @@
 # AssistantDemoExtension
 
-A comprehensive demonstration of how to develop extensions for Assistant by AEC, showcasing all available UI field types, validation attributes, and conditional visibility features.
+A comprehensive demonstration of how to develop extensions for Assistant, showcasing all available UI field types, validation attributes, and conditional visibility features.
 
 ## Table of Contents
 
@@ -24,7 +24,7 @@ This demo extension demonstrates how to create user-friendly input forms for Ass
 ### Prerequisites
 
 - .NET 10 SDK
-- Assistant by AEC platform
+- Assistant platform
 - Visual Studio or your preferred C# IDE
 
 ### Extension Structure

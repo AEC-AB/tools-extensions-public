@@ -17,7 +17,7 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
     private CancellationToken? _cancellationToken;
 
 #if !R2022_OR_GREATER
-    private static IExternalResourceServer? _bim360Server;
+    private IExternalResourceServer? _bim360Server;
 #endif
 
     public IExtensionResult Run(IRevitExtensionContext context, ReLoadRevitLinkFromArgs args, CancellationToken cancellationToken)
@@ -343,7 +343,7 @@ public class ReLoadRevitLinkFromCommand : IRevitExtension<ReLoadRevitLinkFromArg
         return result.LoadResult;
     }
 #else
-    private static LinkLoadResultType ReloadLink(string region, Guid projectGuid, LinkReference linkReference, RevitLinkType linkType)
+    private LinkLoadResultType ReloadLink(string region, Guid projectGuid, LinkReference linkReference, RevitLinkType linkType)
     {
         Dictionary<string, string> Dictionary_ExternalResource = new()
         {

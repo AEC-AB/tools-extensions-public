@@ -26,6 +26,8 @@ internal static class PropertyUnits
                 var factor = 1.0;
                 foreach (var element in derived.Elements)
                 {
+                    // Exact zero detects an additive offset, not approximate numeric equality.
+                    // Pure scale conversions map zero to zero; even a tiny offset is disallowed.
                     if (ConvertToSi(0, element.Unit, depth + 1) != 0)
                         throw new NotSupportedException("Offset units cannot be combined in a derived property unit.");
                     factor *= Math.Pow(ConvertToSi(1, element.Unit, depth + 1), element.Exponent);

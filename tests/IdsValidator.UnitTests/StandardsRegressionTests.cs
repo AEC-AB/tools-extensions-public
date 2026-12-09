@@ -11,7 +11,7 @@ public sealed class StandardsRegressionTests : IDisposable
     private const string GlobalId = "1hqIFTRjfV6AWq_bMtnZwI";
     private const string Range = "<xs:restriction base='xs:double'><xs:minInclusive value='1'/><xs:maxInclusive value='5'/></xs:restriction>";
 
-    private async Task<ValidationReport> Validate(string data, string applicability, string requirement, string schema = "IFC4", string minimum = "1")
+    private async Task<ValidationReport> Validate(string data, string applicability, string requirement, string schema = "IFC4", string minimum = "1", string? expectedError = null)
     {
         Directory.CreateDirectory(directory);
         var ifc = Path.Join(directory, "model.ifc");
@@ -44,8 +44,16 @@ public sealed class StandardsRegressionTests : IDisposable
             """);
         await using var engine = new EngineSession();
         var result = await ValidationService.ValidateAsync(ifc, ids, engine, CancellationToken.None);
-        Assert.Empty(result.Errors);
-        Assert.True(result.Complete);
+        if (expectedError is null)
+        {
+            Assert.Empty(result.Errors);
+            Assert.True(result.Complete);
+        }
+        else
+        {
+            Assert.Contains(result.Errors, e => e.Code == expectedError);
+            Assert.False(result.Complete);
+        }
         Assert.Equal(result.IfcSha256Before, result.IfcSha256After);
         Assert.Equal(result.IdsSha256Before, result.IdsSha256After);
         return result;
@@ -230,6 +238,29 @@ public sealed class StandardsRegressionTests : IDisposable
             .Single(v => v.GetProperty("field").GetString() == "PropertyValue").GetProperty("value");
         var expectedNumber = double.Parse(expected, CultureInfo.InvariantCulture);
         Assert.InRange(double.Parse(value.ToString(), CultureInfo.InvariantCulture), expectedNumber * (1 - 1e-12), expectedNumber * (1 + 1e-12));
+    }
+
+    [Theory]
+    [InlineData("0.", "passed")]
+    [InlineData("-0.", "passed")]
+    [InlineData("0.000000000000001", "technical_error")]
+    [InlineData("-0.000000000000001", "technical_error")]
+    public async Task Derived_units_allow_exact_zero_and_reject_even_tiny_additive_offsets(string offset, string expected)
+    {
+        var report = await Validate(Model("material", "#2=IFCPROPERTYSINGLEVALUE('Code',$,IFCTEMPERATUREGRADIENTMEASURE(2.),#23);", $$"""
+            #23=IFCDERIVEDUNIT((#24,#25),.TEMPERATUREGRADIENTUNIT.,$);
+            #24=IFCDERIVEDUNITELEMENT(#26,1);
+            #25=IFCDERIVEDUNITELEMENT(#27,-1);
+            #26=IFCCONVERSIONBASEDUNITWITHOFFSET(#28,.THERMODYNAMICTEMPERATUREUNIT.,'Test scale',#29,{{offset}});
+            #27=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);
+            #28=IFCDIMENSIONALEXPONENTS(0,0,0,0,1,0,0);
+            #29=IFCMEASUREWITHUNIT(IFCREAL(1.),#30);
+            #30=IFCSIUNIT(*,.THERMODYNAMICTEMPERATUREUNIT.,$,.KELVIN.);
+            """), Entity("IFCMATERIAL"), Property("<simpleValue>2</simpleValue>", "IFCTEMPERATUREGRADIENTMEASURE"),
+            expectedError: expected == "technical_error" ? "ENGINE_CHECK_ERROR" : null);
+        Assert.Equal(expected, report.Status);
+        if (expected == "technical_error")
+            Assert.Contains(report.Errors, e => e.Message.Contains("Offset units cannot be combined", StringComparison.Ordinal));
     }
 
     [Theory]

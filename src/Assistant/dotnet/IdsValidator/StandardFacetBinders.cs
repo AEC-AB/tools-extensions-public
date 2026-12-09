@@ -158,9 +158,9 @@ public sealed class StandardPropertyBinder(ILogger<PsetFacetBinder> logger, IVal
             .Where(g => facet.PropertySetName!.IsSatisfiedBy(g.Key)))
         foreach (var property in set.SelectMany(s => s.HasProperties).OfType<IIfcSimpleProperty>()
             .GroupBy(p => p.Name.ToString(), StringComparer.Ordinal).Select(g => g.First())
-            .Where(p => facet.PropertyName!.IsSatisfiedBy(p.Name.ToString())))
+            .Where(p => facet.PropertyName!.IsSatisfiedBy(p.Name.ToString()))
+            .Where(p => p is not IIfcPropertySingleValue))
         {
-            if (property is IIfcPropertySingleValue) continue;
             var values = Values(property).ToArray();
             var allMatched = values.Length > 0 && values.All(v => ValueSatifiesConstraint(facet, NormalisedValue(v), positive)) &&
                 BoundedRangeIsComplete(property, facet);

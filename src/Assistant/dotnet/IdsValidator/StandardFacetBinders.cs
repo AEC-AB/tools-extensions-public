@@ -51,11 +51,9 @@ public sealed class StandardPropertyBinder(ILogger<PsetFacetBinder> logger, IVal
 
     public override Expression BindSelectionExpression(Expression expression, IfcPropertyFacet facet)
     {
-        var ordinary = base.BindSelectionExpression(expression, facet);
-        if (HasRange(facet)) ordinary = BindWhereExpression(ordinary, facet);
-        var resources = Model.Instances.Where(IsResource).Where(e => Matches(e, facet));
-        return Expression.Call(typeof(Enumerable), nameof(Enumerable.Concat), [typeof(IPersistEntity)],
-            Expression.Convert(ordinary, typeof(IEnumerable<IPersistEntity>)), Expression.Constant(resources, typeof(IEnumerable<IPersistEntity>)));
+        var candidates = Model.Instances.OfType<IIfcObjectDefinition>().Cast<IPersistEntity>()
+            .Concat(Model.Instances.Where(IsResource));
+        return Expression.Constant(FilterCandidates(candidates, facet), typeof(IEnumerable<IPersistEntity>));
     }
 
     public override Expression BindWhereExpression(Expression expression, IfcPropertyFacet facet) =>
@@ -73,21 +71,19 @@ public sealed class StandardPropertyBinder(ILogger<PsetFacetBinder> logger, IVal
 
     public override void ValidateEntity(IPersistEntity item, IfcPropertyFacet facet, Cardinality cardinality, IdsValidationResult result)
     {
-        if (!IsResource(item))
-        {
-            base.ValidateEntity(item, facet, cardinality, result);
-            if (HasRange(facet) && cardinality != Cardinality.Prohibited)
-                ValidateOrdinaryRanges(item, facet, cardinality, result);
-            return;
-        }
         var context = CreateValidationContext(cardinality, facet);
         var positiveContext = CreateValidationContext(Cardinality.Expected, facet);
+        var nativeSets = IsResource(item) ? [] : OrdinaryDefinitions(item)
+            .Where(s => s is not IIfcPropertySet && facet.PropertySetName!.IsSatisfiedBy(s.Name.ToString()))
+            .GroupBy(s => s.Name.ToString(), StringComparer.Ordinal).ToArray();
+        foreach (var nativeSet in nativeSets) ValidateNativeSet(item, nativeSet, facet, cardinality, result);
         var sets = PropertySets(item).Where(s => facet.PropertySetName!.IsSatisfiedBy(s.Name)).ToArray();
         if (sets.Length == 0)
         {
+            if (nativeSets.Length > 0) return;
             var absent = cardinality == Cardinality.Expected
-                ? ValidationMessage.Failure(context, f => f.PropertySetName!, null, "No matching resource property set", item)
-                : ValidationMessage.Success(context, f => f.PropertySetName!, null, "Optional or prohibited resource property set absent", item);
+                ? ValidationMessage.Failure(context, f => f.PropertySetName!, null, "No matching property set", item)
+                : ValidationMessage.Success(context, f => f.PropertySetName!, null, "Optional or prohibited property set absent", item);
             Mark(result, absent); return;
         }
         foreach (var set in sets)
@@ -97,14 +93,14 @@ public sealed class StandardPropertyBinder(ILogger<PsetFacetBinder> logger, IVal
             {
                 Mark(result, cardinality == Cardinality.Expected
                     ? ValidationMessage.Failure(context, f => f.PropertyName!, null, "No matching property in " + set.Name, item)
-                    : ValidationMessage.Success(context, f => f.PropertyName!, null, "Optional or prohibited resource property absent", item));
+                    : ValidationMessage.Success(context, f => f.PropertyName!, null, "Optional or prohibited property absent", item));
                 continue;
             }
             foreach (var property in properties)
             {
                 if (cardinality == Cardinality.Prohibited && facet.PropertyValue.IsNullOrEmpty())
                 {
-                    Mark(result, ValidationMessage.Failure(context, f => f.PropertyName!, property.Name, "Resource property must not exist, even when empty", property));
+                    Mark(result, ValidationMessage.Failure(context, f => f.PropertyName!, property.Name, "Property must not exist, even when empty", property));
                     continue;
                 }
                 var values = Values(property).ToArray();
@@ -128,14 +124,26 @@ public sealed class StandardPropertyBinder(ILogger<PsetFacetBinder> logger, IVal
                     }
                 }
                 if (range) matched = values.Length > 0 && allMatched && BoundedRangeIsComplete(property, facet);
+                else if (property is IIfcPropertyBoundedValue bounded &&
+                    facet.PropertyValue?.AcceptedValues is { Count: 1 } accepted && accepted[0] is ExactConstraint exact &&
+                    double.TryParse(exact.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var target))
+                {
+                    var lower = bounded.LowerBoundValue is null ? (double?)null : Convert.ToDouble(NormalisedValue(new(bounded.LowerBoundValue, bounded.Unit)), CultureInfo.InvariantCulture);
+                    var upper = bounded.UpperBoundValue is null ? (double?)null : Convert.ToDouble(NormalisedValue(new(bounded.UpperBoundValue, bounded.Unit)), CultureInfo.InvariantCulture);
+                    matched = (lower.HasValue || upper.HasValue) &&
+                        (!lower.HasValue || target >= lower.Value || ValueSatifiesConstraint(facet, lower.Value, positiveContext)) &&
+                        (!upper.HasValue || target <= upper.Value || ValueSatifiesConstraint(facet, upper.Value, positiveContext));
+                    if (!string.IsNullOrEmpty(facet.DataType))
+                        foreach (var value in values) ValidateDataType(context, result, value.Value, facet.DataType);
+                }
                 Mark(result, populated
-                    ? ValidationMessage.Success(context, f => f.PropertyName!, property.Name, "Resource property provided in " + set.Name, property)
-                    : ValidationMessage.Failure(context, f => f.PropertyName!, property.Name, "Resource property absent or prohibited in " + set.Name, property));
+                    ? ValidationMessage.Success(context, f => f.PropertyName!, property.Name, "Property provided in " + set.Name, property)
+                    : ValidationMessage.Failure(context, f => f.PropertyName!, property.Name, "Property absent or prohibited in " + set.Name, property));
                 var actualValues = Evidence(values);
                 var valueSatisfied = cardinality == Cardinality.Prohibited ? !matched : matched;
                 Mark(result, valueSatisfied
-                    ? ValidationMessage.Success(context, f => f.PropertyValue!, actualValues, "Resource property value matched", property)
-                    : ValidationMessage.Failure(context, f => f.PropertyValue!, actualValues, "Resource property value did not match", property));
+                    ? ValidationMessage.Success(context, f => f.PropertyValue!, actualValues, "Property value matched", property)
+                    : ValidationMessage.Failure(context, f => f.PropertyValue!, actualValues, "Property value did not match", property));
             }
         }
     }
@@ -150,41 +158,47 @@ public sealed class StandardPropertyBinder(ILogger<PsetFacetBinder> logger, IVal
             (!string.IsNullOrEmpty(r.MaxValue) && bounded.UpperBoundValue is null));
     }
 
-    private void ValidateOrdinaryRanges(IPersistEntity item, IfcPropertyFacet facet, Cardinality cardinality, IdsValidationResult result)
+    private void ValidateNativeSet(IPersistEntity item, IGrouping<string?, IIfcPropertySetDefinition> sets,
+        IfcPropertyFacet facet, Cardinality cardinality, IdsValidationResult result)
     {
-        var context = CreateValidationContext(cardinality, facet);
-        var positive = CreateValidationContext(Cardinality.Expected, facet);
-        foreach (var set in OrdinaryPropertySets(item).GroupBy(s => s.Name.ToString(), StringComparer.Ordinal)
-            .Where(g => facet.PropertySetName!.IsSatisfiedBy(g.Key)))
-        foreach (var property in set.SelectMany(s => s.HasProperties).OfType<IIfcSimpleProperty>()
-            .GroupBy(p => p.Name.ToString(), StringComparer.Ordinal).Select(g => g.First())
-            .Where(p => facet.PropertyName!.IsSatisfiedBy(p.Name.ToString()))
-            .Where(p => p is not IIfcPropertySingleValue))
+        var nativeFacet = new IfcPropertyFacet { PropertySetName = sets.Key ?? "", PropertyName = facet.PropertyName,
+            PropertyValue = facet.PropertyValue, DataType = facet.DataType };
+        var native = new IdsValidationResult(item, null, true);
+        base.ValidateEntity(item, nativeFacet, cardinality, native);
+        foreach (var message in native.Messages.Where(m => m.EntityAffected is not IIfcPropertySet and not IIfcSimpleProperty &&
+            !(m.ValidatedField == nameof(IfcPropertyFacet.DataType) && m.EntityAffected is IIfcValue)))
         {
-            var values = Values(property).ToArray();
-            var allMatched = values.Length > 0 && values.All(v => ValueSatifiesConstraint(facet, NormalisedValue(v), positive)) &&
-                BoundedRangeIsComplete(property, facet);
-            if (!string.IsNullOrEmpty(facet.DataType))
-                foreach (var value in values) ValidateDataType(context, result, value.Value, facet.DataType);
-            if (!allMatched)
-                result.Fail(ValidationMessage.Failure(context, f => f.PropertyValue!, Evidence(values), "Every collection value must satisfy the range", property));
+            message.Clause = facet;
+            if (message.ValidatedField == nameof(IfcPropertyFacet.PropertySetName)) message.ExpectedResult = facet.PropertySetName;
+            Mark(result, message);
+        }
+        var context = CreateValidationContext(cardinality, facet);
+        if (!string.IsNullOrEmpty(facet.DataType))
+        foreach (var quantity in sets.OfType<IIfcElementQuantity>().SelectMany(s => s.Quantities)
+            .Where(q => facet.PropertyName!.IsSatisfiedBy(q.Name.ToString())))
+        {
+            var value = UnwrapQuantity(quantity);
+            if (value is not null) ValidateDataType(context, result, value, facet.DataType);
         }
     }
 
-    private static IEnumerable<IIfcPropertySet> OrdinaryPropertySets(IPersistEntity item) => item switch
+    private static IEnumerable<IIfcPropertySetDefinition> OrdinaryDefinitions(IPersistEntity item) => item switch
     {
-        IIfcObject obj => obj.IsDefinedBy.Select(r => r.RelatingPropertyDefinition).OfType<IIfcPropertySet>()
-            .Concat(obj.IsTypedBy.Take(1).SelectMany(r => r.RelatingType.HasPropertySets).OfType<IIfcPropertySet>()),
-        IIfcTypeObject type => type.HasPropertySets.OfType<IIfcPropertySet>(),
-        IIfcContext context => context.IsDefinedBy.Select(r => r.RelatingPropertyDefinition).OfType<IIfcPropertySet>(),
+        IIfcObject obj => obj.IsDefinedBy.Select(r => r.RelatingPropertyDefinition).OfType<IIfcPropertySetDefinition>()
+            .Concat(obj.IsTypedBy.Take(1).SelectMany(r => r.RelatingType.HasPropertySets)),
+        IIfcTypeObject type => type.HasPropertySets,
+        IIfcContext context => context.IsDefinedBy.Select(r => r.RelatingPropertyDefinition).OfType<IIfcPropertySetDefinition>(),
         _ => []
     };
 
     private string Evidence(IEnumerable<PropertyValue> values) =>
         string.Join(",", values.Select(v => Convert.ToString(NormalisedValue(v), CultureInfo.InvariantCulture)));
 
-    private object NormalisedValue(PropertyValue value) =>
-        value.Unit is null ? GetNormalisedValue(value.Value) : PropertyUnits.ToSi(value.Value, value.Unit);
+    private object NormalisedValue(PropertyValue value)
+    {
+        var unit = value.Unit ?? PropertyUnits.ProjectUnit(value.Value, Model.Instances.OfType<IIfcProject>().FirstOrDefault()?.UnitsInContext);
+        return unit is null ? GetNormalisedValue(value.Value) : PropertyUnits.ToSi(value.Value, unit);
+    }
 
     private IEnumerable<(string Name, IEnumerable<IIfcSimpleProperty> Properties)> PropertySets(IPersistEntity entity)
     {
@@ -202,6 +216,12 @@ public sealed class StandardPropertyBinder(ILogger<PsetFacetBinder> logger, IVal
             foreach (var p in Model.Instances.OfType<IIfcProfileProperties>().Where(p => p.ProfileDefinition == profile))
                 yield return (p.Name.ToString() ?? "", p.Properties.OfType<IIfcSimpleProperty>());
         }
+        else
+        {
+            foreach (var group in OrdinaryDefinitions(entity).OfType<IIfcPropertySet>().GroupBy(s => s.Name.ToString(), StringComparer.Ordinal))
+                yield return (group.Key ?? "", group.SelectMany(s => s.HasProperties).OfType<IIfcSimpleProperty>()
+                    .GroupBy(p => p.Name.ToString(), StringComparer.Ordinal).Select(g => g.First()));
+        }
     }
 
     private readonly record struct PropertyValue(IIfcValue Value, IIfcUnit? Unit);
@@ -218,7 +238,11 @@ public sealed class StandardPropertyBinder(ILogger<PsetFacetBinder> logger, IVal
         _ => []
     };
     private static void Mark(IdsValidationResult result, ValidationMessage message)
-    { if (message.Status == ValidationStatus.Pass) result.MarkSatisified(message); else result.Fail(message); }
+    {
+        if (message.Status == ValidationStatus.Pass) result.MarkSatisified(message);
+        else if (message.Status == ValidationStatus.Fail) result.Fail(message);
+        else result.FailWithError(message);
+    }
 }
 
 public sealed class StandardMaterialBinder(ILogger<MaterialFacetBinder> logger) : MaterialFacetBinder(logger)

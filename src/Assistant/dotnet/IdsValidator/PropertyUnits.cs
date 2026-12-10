@@ -5,6 +5,25 @@ namespace IdsValidator;
 
 internal static class PropertyUnits
 {
+    public static IIfcUnit? ProjectUnit(IIfcValue value, IIfcUnitAssignment? assignment)
+    {
+        var name = value.GetType().Name.ToUpperInvariant();
+        if (!name.StartsWith("IFC", StringComparison.Ordinal) || !name.EndsWith("MEASURE", StringComparison.Ordinal)) return null;
+        var unitType = name switch
+        {
+            "IFCNONNEGATIVELENGTHMEASURE" or "IFCPOSITIVELENGTHMEASURE" => "LENGTHUNIT",
+            "IFCPOSITIVEPLANEANGLEMEASURE" => "PLANEANGLEUNIT",
+            "IFCTHERMALCONDUCTIVITYMEASURE" => "THERMALCONDUCTANCEUNIT",
+            _ => name[3..^7] + "UNIT"
+        };
+        return assignment?.Units.FirstOrDefault(unit => unit switch
+        {
+            IIfcNamedUnit named => named.UnitType.ToString() == unitType,
+            IIfcDerivedUnit derived => derived.UnitType.ToString() == unitType,
+            _ => false
+        });
+    }
+
     public static double ToSi(IIfcValue value, IIfcUnit unit) =>
         ConvertToSi(Convert.ToDouble(value.Value, CultureInfo.InvariantCulture), unit, 0);
 

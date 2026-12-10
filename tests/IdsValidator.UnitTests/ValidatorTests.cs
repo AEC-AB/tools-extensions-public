@@ -15,6 +15,7 @@ using Xunit;
 namespace IdsValidatorTests;
 
 // Authored fixtures are independent of the downloaded conformance corpus.
+[Collection("xBim validation")]
 public sealed class ValidatorTests : IDisposable
 {
     private const string GlobalId = "1hqIFTRjfV6AWq_bMtnZwI";

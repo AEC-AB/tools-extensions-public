@@ -147,7 +147,7 @@ partial class Build : NukeBuild
         Console.WriteLine("The following projects will be built:");
         foreach (var project in _projectsToBuild)
         {
-            Console.WriteLine(project);
+            Console.WriteLine(NormalizePath(Path.GetRelativePath(RootDirectory / "src", project)));
         }
         return true;
     }

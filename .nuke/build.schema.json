@@ -28,8 +28,7 @@
         "ComputeChangedProjects",
         "Final",
         "PackExtensions",
-        "PublishExtensions",
-        "Sign"
+        "PublishExtensions"
       ]
     },
     "Verbosity": {
@@ -112,23 +111,11 @@
         },
         "ExtensionVersion": {
           "type": "string",
-          "description": "Version of the packaged extensions. Default: the Version property of each project"
+          "description": "Version of the packaged extensions, for example 1.2.3. Default: the Version property of each project"
         },
         "PullRequestBaseBranch": {
           "type": "string",
           "description": "Pull request base branch"
-        },
-        "SignExtensions": {
-          "type": "boolean",
-          "description": "Sign the published files before they are zipped. Needs --sign-options"
-        },
-        "SignOptions": {
-          "type": "string",
-          "description": "Arguments after the folder for 'assistant-ext sign': the provider and its options"
-        },
-        "SignTool": {
-          "type": "string",
-          "description": "Path or command name of the assistant-ext tool. Default: assistant-ext"
         }
       }
     },

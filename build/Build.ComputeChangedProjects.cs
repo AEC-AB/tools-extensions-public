@@ -38,13 +38,15 @@ partial class Build : NukeBuild
         }
 
         Commit baseCommit;
-        var eventName = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME");
-        var isGitHubPullRequest =
+        // Only the pull_request event checks out the PR merge commit (pull_request_target checks out the base tip).
+        // GITHUB_SHA must match HEAD so a different checkout in the same job is not mistaken for the merge commit.
+        var isGitHubPullRequestMerge =
             string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase)
-            && eventName is "pull_request" or "pull_request_target";
-        if (isGitHubPullRequest && headCommit.Parents.Count() == 2)
+            && Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") == "pull_request"
+            && string.Equals(headCommit.Sha, Environment.GetEnvironmentVariable("GITHUB_SHA"), StringComparison.OrdinalIgnoreCase);
+        if (isGitHubPullRequestMerge && headCommit.Parents.Count() == 2)
         {
-            // GitHub checks out the PR merge commit, and reruns keep that commit while the base branch may move on.
+            // Reruns keep the original merge commit while the base branch may move on.
             // Its first parent is the base the merge was made against, so the selection stays tied to this revision.
             // Only trust this on GitHub: a local "merge main into my branch" commit would hide the branch's own changes.
             baseCommit = headCommit.Parents.First();

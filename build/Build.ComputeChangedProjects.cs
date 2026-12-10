@@ -30,21 +30,45 @@ partial class Build : NukeBuild
             return;
         }
 
-        var currentBranch = repo.Head;
-        // A pull request checkout has only the remote-tracking branch, so resolve 'main' as 'origin/main' first.
-        // The local branch is only a fallback, so a stale local branch on a developer machine does not win.
-        var otherBranch = PullRequestBaseBranch.StartsWith("origin/", StringComparison.Ordinal)
-            ? repo.Branches[PullRequestBaseBranch]
-            : repo.Branches[$"origin/{PullRequestBaseBranch}"] ?? repo.Branches[PullRequestBaseBranch];
-        if (currentBranch?.Tip == null || otherBranch?.Tip == null)
+        var headCommit = repo.Head?.Tip;
+        if (headCommit == null)
         {
-            BuildAllProjects($"Base branch '{PullRequestBaseBranch}' not found or has no commits.");
+            BuildAllProjects("The checked-out branch has no commits.");
             return;
         }
 
+        Commit baseCommit;
+        var eventName = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME");
+        var isGitHubPullRequest =
+            string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase)
+            && eventName is "pull_request" or "pull_request_target";
+        if (isGitHubPullRequest && headCommit.Parents.Count() == 2)
+        {
+            // GitHub checks out the PR merge commit, and reruns keep that commit while the base branch may move on.
+            // Its first parent is the base the merge was made against, so the selection stays tied to this revision.
+            // Only trust this on GitHub: a local "merge main into my branch" commit would hide the branch's own changes.
+            baseCommit = headCommit.Parents.First();
+            Console.WriteLine($"Comparing against the pull request merge commit's first parent {baseCommit.Sha[..7]}.");
+        }
+        else
+        {
+            // A pull request checkout has only the remote-tracking branch, so resolve 'main' as 'origin/main' first.
+            // The local branch is only a fallback, so a stale local branch on a developer machine does not win.
+            var otherBranch = PullRequestBaseBranch.StartsWith("origin/", StringComparison.Ordinal)
+                ? repo.Branches[PullRequestBaseBranch]
+                : repo.Branches[$"origin/{PullRequestBaseBranch}"] ?? repo.Branches[PullRequestBaseBranch];
+            if (otherBranch?.Tip == null)
+            {
+                BuildAllProjects($"Base branch '{PullRequestBaseBranch}' not found or has no commits.");
+                return;
+            }
+            baseCommit = otherBranch.Tip;
+            Console.WriteLine($"Comparing against the tip of '{otherBranch.FriendlyName}' {baseCommit.Sha[..7]}.");
+        }
+
         var changes = repo.Diff.Compare<TreeChanges>(
-            otherBranch.Tip.Tree,
-            currentBranch.Tip.Tree
+            baseCommit.Tree,
+            headCommit.Tree
         );
 
         var projects = Directory.GetFiles(sourceDir, "*.csproj", SearchOption.AllDirectories)

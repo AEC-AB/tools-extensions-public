@@ -61,22 +61,12 @@ Before contributing code, review the [development documentation](./docs/README.m
 
 ## Signed builds
 
-PCs with App Control for Business (WDAC) or Smart App Control block DLLs that are not signed. The [Sign extensions](./.github/workflows/sign-extensions.yml) workflow builds extensions on `main` and signs them with AEC's code-signing certificate in Azure Key Vault. It runs on pushes to `main` that change `src/` or `build/`, and you can start it manually with extension project names or `all`. It never runs for pull requests.
+PCs with App Control for Business (WDAC) or Smart App Control block DLLs that are not signed. The [Sign extensions](./.github/workflows/sign-extensions.yml) workflow runs on pushes to `main` that change `src/` or `build/`, and on manual runs with extension project names or `all`; it never runs for pull requests. It publishes each extension per host version the way the Assistant app does, zips each output as `{Project}.{HostVersion}.{Version}.zip`, signs every unsigned executable file with AEC's code-signing certificate, and uploads the zips as the `signed-extensions` artifact.
 
-The workflow has two jobs. The `build` job has no credentials: it publishes each extension per host version the way the Assistant app does, zips each output as `{Project}.{HostVersion}.{Version}.zip`, and uploads the unsigned zips. The `sign` job checks out no code. It downloads the zips and signs every executable file that has no signature yet with a pinned version of `assistant-ext sign` from the `CW.Assistant.Extensions.Tool` package, then uploads the `signed-extensions` artifact. Files that are already signed, such as Microsoft's, keep their own signature.
-
-To build the same unsigned zips locally, run:
+To build the same unsigned zips locally into `artifacts/extensions/<Integration>/`, run:
 
 ```powershell
 dotnet run --project build/ExtensionBuilder.csproj -- --target PackExtensions --extensions <ProjectName>
 ```
 
-The zips go to `artifacts/extensions/<Integration>/`.
-
-Do not merge the workflow to `main` before this setup exists:
-
-- `ASSISTANT_EXT_VERSION` in the workflow file, set to a released version of `CW.Assistant.Extensions.Tool`.
-- A GitHub environment named `signing` with **Deployment branches and tags** set to **Selected branches and tags**, `main` only. Add required reviewers if you want to approve each signing run.
-- Repository or environment variables (not secrets): `AZURE_CLIENT_ID` and `AZURE_TENANT_ID` for the Azure identity the workflow signs in as, and `SIGNING_KEY_VAULT_URL` and `SIGNING_CERTIFICATE_NAME` for the key vault and certificate.
-- On that identity, a federated credential with subject `repo:AEC-AB/tools-extensions-public:environment:signing`. It is safe only together with the branch rule on the environment.
-- On the key vault, the *Key Vault Crypto User* and *Key Vault Certificate User* roles for that identity.
+Setup: see the comment at the top of the workflow file.

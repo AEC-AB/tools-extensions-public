@@ -6,14 +6,21 @@ name: Sign extensions
 # The build job has no access to the certificate. The sign job checks out no code and
 # builds nothing: it signs the zips the build job uploaded, with a pinned tool version.
 # Both jobs run only on main. Pull requests never run this workflow.
+# Unsigned third-party DLLs in an extension get AEC's signature too, because WDAC needs it.
 #
-# Setup (see "Signed builds" in README.md):
-# - GitHub environment 'signing', with deployment branches limited to 'main' only.
-# - Variables AZURE_CLIENT_ID, AZURE_TENANT_ID, SIGNING_KEY_VAULT_URL, SIGNING_CERTIFICATE_NAME.
-# - A federated credential on that Azure identity with subject
-#   repo:<owner>/<repo>:environment:signing, and the Key Vault Crypto User and
-#   Key Vault Certificate User roles on the vault.
-# - ASSISTANT_EXT_VERSION below set to a released CW.Assistant.Extensions.Tool version.
+# Setup:
+# - Branch protection on main: changes only through reviewed pull requests, no direct pushes.
+#   Every push to main that changes src/ is signed.
+# - GitHub environment 'signing', with "Deployment branches and tags" set to selected
+#   branches, main only. Optionally, required reviewers on it.
+# - Repository or environment variables (not secrets):
+#   - AZURE_CLIENT_ID, AZURE_TENANT_ID: the Azure identity the sign job signs in as.
+#   - SIGNING_KEY_VAULT_URL, SIGNING_CERTIFICATE_NAME: the key vault and the certificate in it.
+# - On that identity, a federated credential with subject
+#   repo:AEC-AB/tools-extensions-public:environment:signing. It is safe only together with
+#   the branch rule on the environment.
+# - On the key vault, the Key Vault Crypto User and Key Vault Certificate User roles for that identity.
+# - ASSISTANT_EXT_VERSION in the sign job, set to a released CW.Assistant.Extensions.Tool version.
 
 on:
   push:
@@ -34,14 +41,6 @@ on:
         default: ""
 
 permissions: {}
-
-concurrency:
-  group: sign-extensions-${{ github.ref }}
-  cancel-in-progress: false
-
-env:
-  # CW.Assistant.Extensions.Tool version that provides 'assistant-ext sign'. Pin it to a released version.
-  ASSISTANT_EXT_VERSION: ""
 
 jobs:
   build:
@@ -82,6 +81,10 @@ jobs:
           dotnet run --project build/ExtensionBuilder.csproj -- @buildArgs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $zips = @(Get-ChildItem artifacts/extensions -Recurse -Filter *.zip -ErrorAction SilentlyContinue)
+          if ($zips.Count -eq 0 -and $env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            Write-Error "No extension was packed. Check the 'extensions' input."
+            exit 1
+          }
           "count=$($zips.Count)" >> $env:GITHUB_OUTPUT
         id: pack
 
@@ -92,13 +95,7 @@ jobs:
           name: unsigned-extensions
           path: artifacts/extensions/**/*.zip
           if-no-files-found: error
-          retention-days: 1
-
-      - name: Fail a manual run that packed nothing
-        if: steps.pack.outputs.count == '0' && github.event_name == 'workflow_dispatch'
-        run: |
-          Write-Error "No extension was packed. Check the 'extensions' input."
-          exit 1
+          retention-days: 7
     outputs:
       count: ${{ steps.pack.outputs.count }}
 
@@ -109,21 +106,28 @@ jobs:
     environment: signing
     permissions:
       id-token: write
+    env:
+      # CW.Assistant.Extensions.Tool version that provides 'assistant-ext sign'. Pin it to a released version.
+      ASSISTANT_EXT_VERSION: ""
     defaults:
       run:
         shell: pwsh
     steps:
       - name: Check setup
         env:
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
           KEY_VAULT_URL: ${{ vars.SIGNING_KEY_VAULT_URL }}
           KEY_VAULT_CERTIFICATE: ${{ vars.SIGNING_CERTIFICATE_NAME }}
         run: |
           $missing = @()
           if (-not $env:ASSISTANT_EXT_VERSION) { $missing += 'ASSISTANT_EXT_VERSION (in this workflow file)' }
+          if (-not $env:AZURE_CLIENT_ID) { $missing += 'variable AZURE_CLIENT_ID' }
+          if (-not $env:AZURE_TENANT_ID) { $missing += 'variable AZURE_TENANT_ID' }
           if (-not $env:KEY_VAULT_URL) { $missing += 'variable SIGNING_KEY_VAULT_URL' }
           if (-not $env:KEY_VAULT_CERTIFICATE) { $missing += 'variable SIGNING_CERTIFICATE_NAME' }
           if ($missing) {
-            Write-Error "Signing is not set up. Missing: $($missing -join ', '). See 'Signed builds' in README.md."
+            Write-Error "Signing is not set up. Missing: $($missing -join ', '). See the setup comment at the top of this workflow file."
             exit 1
           }
 

@@ -59,5 +59,30 @@ Contributions are welcome. Please open an issue or pull request if you want to i
 
 Before contributing code, review the [development documentation](./docs/README.md).
 
+## Signed builds
+
+PCs with App Control for Business (WDAC) or Smart App Control block DLLs that are not signed. The [Sign extensions](./.github/workflows/sign-extensions.yml) workflow builds extensions and signs them with AEC's code-signing certificate, which is stored in Azure Key Vault.
+
+The workflow runs on every push to `main` and builds the extensions that changed. You can also start it manually and give extension project names, `all` or `changed`, plus an optional version. It never runs for pull requests.
+
+For each extension and host version, the workflow publishes the project the same way the Assistant app does. The `assistant-ext sign` tool from the `CW.Assistant.Extensions.Tool` package then signs every executable file that has no signature yet. Files that are already signed, such as Microsoft's, keep their own signature. The workflow zips each output as `{Project}.{HostVersion}.{Version}.zip` and uploads the zips as the `signed-extensions` build artifact.
+
+To build the same zips locally without signing, run:
+
+```powershell
+dotnet run --project build/ExtensionBuilder.csproj -- --target PackExtensions --extensions <ProjectName>
+```
+
+The zips go to `artifacts/extensions/`. To sign them, add `--sign-extensions --sign-options "<provider> <provider options>"`. For the providers and their options, see `assistant-ext sign --help`.
+
+The workflow needs the following setup:
+
+- A GitHub environment named `signing`.
+- Repository or environment variables (not secrets):
+  - `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`: the Azure identity that the workflow signs in as through OpenID Connect. Give it a federated credential for this repository's `signing` environment.
+  - `SIGNING_KEY_VAULT_URL`, `SIGNING_CERTIFICATE_NAME`: the key vault and the certificate in it.
+- On the key vault, the *Key Vault Crypto User* and *Key Vault Certificate User* roles for that identity.
+- `ASSISTANT_EXT_VERSION` in the workflow file, set to a released version of `CW.Assistant.Extensions.Tool`.
+
 
 

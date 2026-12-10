@@ -26,7 +26,10 @@
       "enum": [
         "Compile",
         "ComputeChangedProjects",
-        "Final"
+        "Final",
+        "PackExtensions",
+        "PublishExtensions",
+        "Sign"
       ]
     },
     "Verbosity": {
@@ -100,9 +103,32 @@
   "allOf": [
     {
       "properties": {
+        "Extensions": {
+          "type": "array",
+          "description": "Extension projects to build, by .csproj name, or 'all'. Default: the projects changed against the base branch",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ExtensionVersion": {
+          "type": "string",
+          "description": "Version of the packaged extensions. Default: the Version property of each project"
+        },
         "PullRequestBaseBranch": {
           "type": "string",
           "description": "Pull request base branch"
+        },
+        "SignExtensions": {
+          "type": "boolean",
+          "description": "Sign the published files before they are zipped. Needs --sign-options"
+        },
+        "SignOptions": {
+          "type": "string",
+          "description": "Arguments after the folder for 'assistant-ext sign': the provider and its options"
+        },
+        "SignTool": {
+          "type": "string",
+          "description": "Path or command name of the assistant-ext tool. Default: assistant-ext"
         }
       }
     },

@@ -1,0 +1,101 @@
+name: Sign extensions
+
+# Builds extensions, signs every executable file with AEC's code-signing certificate
+# in Azure Key Vault, and uploads the signed zips as a build artifact.
+# Never runs for pull requests: they get no access to the signing environment.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      extensions:
+        description: "Extension .csproj names (comma separated), 'all', or 'changed'"
+        required: true
+        default: changed
+      version:
+        description: "Package version. Empty: the Version property of each project"
+        required: false
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: sign-extensions-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # CW.Assistant.Extensions.Tool version that provides 'assistant-ext sign'. Pin it to a released version.
+  ASSISTANT_EXT_VERSION: ""
+
+jobs:
+  sign:
+    runs-on: windows-latest
+    environment: signing
+    permissions:
+      id-token: write
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check tool version
+        if: env.ASSISTANT_EXT_VERSION == ''
+        run: |
+          Write-Error "ASSISTANT_EXT_VERSION is empty. Set it in .github/workflows/sign-extensions.yml to the released CW.Assistant.Extensions.Tool version."
+          exit 1
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install assistant-ext
+        run: dotnet tool install --global CW.Assistant.Extensions.Tool --version "$env:ASSISTANT_EXT_VERSION"
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build, sign and zip
+        env:
+          EXTENSIONS: ${{ github.event_name == 'workflow_dispatch' && inputs.extensions || 'changed' }}
+          EXTENSION_VERSION: ${{ inputs.version }}
+          # A push builds the projects changed since the commit before it; a manual run compares with main.
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
+          KEY_VAULT_URL: ${{ vars.SIGNING_KEY_VAULT_URL }}
+          KEY_VAULT_CERTIFICATE: ${{ vars.SIGNING_CERTIFICATE_NAME }}
+        run: |
+          $buildArgs = @(
+            '--target', 'PackExtensions',
+            '--extensions', $env:EXTENSIONS,
+            '--pull-request-base-branch', $env:BASE,
+            '--sign-extensions',
+            '--sign-options', "azure-key-vault --azure-key-vault-url $env:KEY_VAULT_URL --azure-key-vault-certificate $env:KEY_VAULT_CERTIFICATE --azure-credential-type azure-cli"
+          )
+          if ($env:EXTENSION_VERSION) { $buildArgs += @('--extension-version', $env:EXTENSION_VERSION) }
+          dotnet run --project build/ExtensionBuilder.csproj -- @buildArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload signed extensions
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-extensions
+          path: artifacts/extensions/*.zip
+          if-no-files-found: warn
+
+      # Publishing the signed zips to the Assistant store comes here, once the store accepts uploads from CI.

@@ -13,6 +13,9 @@ partial class Build : NukeBuild
     Target ComputeChangedProjects => _ => _
         .Executes(() =>
     {
+        if (SelectNamedProjects())
+            return;
+
         var gitFolder = Repository.Discover(EnvironmentInfo.WorkingDirectory);
         if (string.IsNullOrWhiteSpace(gitFolder))
         {
@@ -24,15 +27,17 @@ partial class Build : NukeBuild
         using var repo = new Repository(gitFolder);
 
         var currentBranch = repo.Head;
-        var otherBranch = repo.Branches[PullRequestBaseBranch];
-        if (currentBranch?.Tip == null || otherBranch?.Tip == null)
+        // A commit SHA works as the base too, for example the commit before a push.
+        var otherTip = repo.Branches[PullRequestBaseBranch]?.Tip
+            ?? (IsCommitSha(PullRequestBaseBranch) ? repo.Lookup<Commit>(PullRequestBaseBranch) : null);
+        if (currentBranch?.Tip == null || otherTip == null)
         {
             BuildAllProjects($"Base branch '{PullRequestBaseBranch}' not found or has no commits.");
             return;
         }
 
         var changes = repo.Diff.Compare<TreeChanges>(
-            otherBranch.Tip.Tree,
+            otherTip.Tree,
             currentBranch.Tip.Tree
         );
 
@@ -109,6 +114,46 @@ partial class Build : NukeBuild
             Console.WriteLine(project.TrimStart(sourceDir).TrimStart('/'));
         }
     });
+
+    // --extensions selects projects by name instead of by change; 'all' selects every project.
+    bool SelectNamedProjects()
+    {
+        var names = Extensions
+            .SelectMany(value => value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Where(name => !name.Equals("changed", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (names.Count == 0)
+            return false;
+
+        var projects = Directory.GetFiles(RootDirectory / "src", "*.csproj", SearchOption.AllDirectories)
+            .Select(NormalizePath)
+            .OrderBy(project => project, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var selected = names.Any(name => name.Equals("all", StringComparison.OrdinalIgnoreCase))
+            ? projects
+            : names.SelectMany(name =>
+            {
+                var matches = projects
+                    .Where(project => Path.GetFileNameWithoutExtension(project).Equals(name, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                Assert.True(matches.Count > 0,
+                    $"No project named '{name}' under src. Use the .csproj file name without extension, 'all' or 'changed'.");
+                return matches;
+            });
+
+        _projectsToBuild.AddRange(selected.Distinct(StringComparer.OrdinalIgnoreCase));
+
+        Console.WriteLine("The following projects will be built:");
+        foreach (var project in _projectsToBuild)
+        {
+            Console.WriteLine(project);
+        }
+        return true;
+    }
+
+    static bool IsCommitSha(string value) =>
+        value.Length is >= 7 and <= 40 && value.All(Uri.IsHexDigit);
 
     void BuildAllProjects(string reason)
     {

@@ -69,4 +69,4 @@ To build the same unsigned zips locally into `artifacts/extensions/<Integration>
 dotnet run --project build/ExtensionBuilder.csproj -- --target PackExtensions --extensions <ProjectName>
 ```
 
-Setup: see the comment at the top of the workflow file.
+Setup: set `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `SIGNING_KEY_VAULT_URL` and `SIGNING_CERTIFICATE_NAME` as variables of the `signing` environment (not repository variables, not secrets). For the rest, see the comment at the top of the workflow file.

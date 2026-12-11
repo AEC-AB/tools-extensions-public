@@ -13,12 +13,13 @@ name: Sign extensions
 #   Every push to main that changes src/ is signed.
 # - GitHub environment 'signing', with "Deployment branches and tags" set to selected
 #   branches, main only. Optionally, required reviewers on it.
-# - Repository or environment variables (not secrets):
+# - Variables (not secrets) of the signing environment, not repository variables:
 #   - AZURE_CLIENT_ID, AZURE_TENANT_ID: the Azure identity the sign job signs in as.
 #   - SIGNING_KEY_VAULT_URL, SIGNING_CERTIFICATE_NAME: the key vault and the certificate in it.
-# - On that identity, a federated credential with subject
-#   repo:AEC-AB/tools-extensions-public:environment:signing. It is safe only together with
-#   the branch rule on the environment.
+# - On that identity, a federated credential with this subject (immutable subject format,
+#   with the owner and repository ids):
+#   repo:AEC-AB@227984413/tools-extensions-public@1118024111:environment:signing
+#   It is safe only together with the branch rule on the environment.
 # - On the key vault, the Key Vault Crypto User and Key Vault Certificate User roles for that identity.
 # - ASSISTANT_EXT_VERSION in the sign job, set to a released CW.Assistant.Extensions.Tool version.
 

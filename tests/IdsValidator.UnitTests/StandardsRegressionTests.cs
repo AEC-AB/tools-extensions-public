@@ -1,6 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
 using IdsValidator;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xbim.IDS.Validator.Core.Interfaces;
+using Xbim.Ifc;
+using Xbim.InformationSpecifications;
 using Xunit;
 
 namespace IdsValidatorTests;
@@ -491,6 +496,85 @@ public sealed class StandardsRegressionTests : IDisposable
         Assert.All(report.Findings, f => Assert.Equal("S0001:REGRESSION/R001", f.RuleId));
         var evidence = JsonSerializer.Serialize(report.Findings);
         Assert.DoesNotContain("0.002", evidence);
+    }
+
+    private const string RelatedModel = """
+        #5=IFCCLASSIFICATION($,$,$,'Test system',$,$,$);
+        #6=IFCCLASSIFICATIONREFERENCE($,'A',$,#5,$,$);
+        #7=IFCRELASSOCIATESCLASSIFICATION('0hqIFTRjfV6AWq_bMtnZwJ',$,$,$,(#1),#6);
+        #8=IFCBUILDINGSTOREY('2hqIFTRjfV6AWq_bMtnZwJ',$,'Test floor',$,$,$,$,$,.ELEMENT.,0.);
+        #9=IFCRELAGGREGATES('3hqIFTRjfV6AWq_bMtnZwJ',$,$,$,#8,(#1));
+        """;
+
+    public static IEnumerable<object[]> SelectorOrders()
+    {
+        foreach (var selector in new[] { "property", "attribute" })
+        foreach (var downstream in new[] { "classification", "partOf" })
+        foreach (var entityFirst in new[] { false, true })
+        foreach (var reversed in new[] { false, true })
+        foreach (var matching in new[] { false, true })
+            yield return [selector, downstream, entityFirst, reversed, matching];
+    }
+
+    [Theory]
+    [MemberData(nameof(SelectorOrders))]
+    public async Task Registered_filters_keep_candidates_in_both_selector_orders(string selector, string downstream, bool entityFirst, bool reversed, bool matching)
+    {
+        var system = matching ? "Test system" : "Unknown system";
+        var parent = matching ? "IFCBUILDINGSTOREY" : "IFCBUILDING";
+        var relation = downstream == "classification"
+            ? $"<classification><value><simpleValue>A</simpleValue></value><system><simpleValue>{system}</simpleValue></system></classification>"
+            : $"<partOf relation='IFCRELAGGREGATES'>{Entity(parent)}</partOf>";
+        var source = selector == "property" ? Property("<simpleValue>X</simpleValue>", "IFCLABEL")
+            : "<attribute><name><simpleValue>Name</simpleValue></name><value><simpleValue>Test wall</simpleValue></value></attribute>";
+        // Valid XML keeps IDS schema order. The binder API additionally exercises reversed execution order.
+        var report = await Validate(Model("wall", "#2=IFCPROPERTYSINGLEVALUE('Code',$,IFCLABEL('X'),$);", RelatedModel),
+            (entityFirst ? Entity("IFCWALL") : "") + relation + source, Property("<simpleValue>Y</simpleValue>", "IFCLABEL"), minimum: "0");
+        Assert.Equal(matching ? 1 : 0, report.ElementsChecked);
+        Assert.Equal(matching ? "requirements_failed" : "passed", report.Status);
+
+        using var model = IfcStore.Open(report.IfcPath, ifcDatabaseSizeThreshHold: -1);
+        using var services = EngineSession.CreateServices();
+        var binder = services.GetRequiredService<IIdsModelBinder>();
+        IFacet selected = selector == "property"
+            ? new IfcPropertyFacet { PropertySetName = "TestProperties", PropertyName = "Code", PropertyValue = "X", DataType = "IFCLABEL" }
+            : new AttributeFacet { AttributeName = "Name", AttributeValue = "Test wall" };
+        var partOf = new PartOfFacet { EntityType = new IfcTypeFacet { IfcType = parent } };
+        partOf.SetRelation(PartOfFacet.PartOfRelation.IfcRelAggregates);
+        IFacet filtered = downstream == "classification"
+            ? new IfcClassificationFacet { ClassificationSystem = system, Identification = "A" } : partOf;
+#pragma warning disable CS0618 // Deliberately ordered in-memory binder fixtures use persistence constructors.
+        var applicability = new FacetGroup();
+        if (entityFirst) applicability.Facets.Add(new IfcTypeFacet { IfcType = "IFCWALL" });
+        applicability.Facets.Add(reversed ? filtered : selected);
+        applicability.Facets.Add(reversed ? selected : filtered);
+        var spec = new Specification { Applicability = applicability };
+#pragma warning restore CS0618
+        Assert.Equal(matching ? [1] : Array.Empty<int>(), binder.SelectApplicableEntities(model, spec, NullLogger.Instance).Select(e => e.EntityLabel).ToArray());
+    }
+
+    [Theory]
+    [InlineData(false, false, "passed")]
+    [InlineData(true, false, "passed")]
+    [InlineData(false, true, "requirements_failed")]
+    [InlineData(true, true, "requirements_failed")]
+    public async Task Quantity_datatype_rechecks_use_occurrence_overrides(bool reverseDeclarations, bool wrongOccurrenceType, string expected)
+    {
+        var own = wrongOccurrenceType ? "IFCQUANTITYAREA('Code',$,$,2000.,$)" : "IFCQUANTITYLENGTH('Code',$,$,2000.,$)";
+        var inherited = wrongOccurrenceType ? "IFCQUANTITYLENGTH('Code',$,$,2000.,$)" : "IFCQUANTITYAREA('Code',$,$,2000.,$)";
+        var data = Model("wall", "#2=IFCPROPERTYSINGLEVALUE('Other',$,IFCLABEL('X'),$);", $$"""
+            #5=IFCWALLTYPE('0hqIFTRjfV6AWq_bMtnZwJ',$,'Test type',$,$,(#11),$,$,$,.NOTDEFINED.);
+            #6=IFCRELDEFINESBYTYPE('2hqIFTRjfV6AWq_bMtnZwJ',$,$,$,(#1),#5);
+            #9=IFCELEMENTQUANTITY('3hqIFTRjfV6AWq_bMtnZwJ',$,'TestQuantities',$,$,(#10));
+            #10={{own}};
+            #11=IFCELEMENTQUANTITY('0hqIFTRjfV6AWq_bMtnZwK',$,'TestQuantities',$,$,(#12));
+            #12={{inherited}};
+            #13=IFCRELDEFINESBYPROPERTIES('3hqIFTRjfV6AWq_bMtnZwK',$,$,$,(#1),#9);
+            """);
+        if (reverseDeclarations) data = string.Join('\n', data.Split('\n').Reverse());
+        var report = await Validate(data, Entity("IFCWALL"), Property(dataType: "IFCLENGTHMEASURE")
+            .Replace("TestProperties", "TestQuantities"));
+        Assert.Equal(expected, report.Status);
     }
 
     public void Dispose()

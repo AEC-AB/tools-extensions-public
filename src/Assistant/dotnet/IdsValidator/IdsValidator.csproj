@@ -21,6 +21,7 @@
     <PackageReference Update="CW.Assistant.Extensions.Assistant" IncludeAssets="compile;buildTransitive" />
     <Content Include="README.md;THIRD-PARTY-NOTICES.md;DEVELOPMENT.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="Schemas\*.xsd" />
+    <InternalsVisibleTo Include="IdsValidator.UnitTests" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

@@ -174,12 +174,11 @@ public sealed class StandardPropertyBinder(ILogger<PsetFacetBinder> logger, IVal
         }
         var context = CreateValidationContext(cardinality, facet);
         if (!string.IsNullOrEmpty(facet.DataType))
-        foreach (var quantity in sets.OfType<IIfcElementQuantity>().SelectMany(s => s.Quantities)
-            .Where(q => facet.PropertyName!.IsSatisfiedBy(q.Name.ToString())))
-        {
-            var value = UnwrapQuantity(quantity);
-            if (value is not null) ValidateDataType(context, result, value, facet.DataType);
-        }
+        foreach (var value in sets.OfType<IIfcElementQuantity>().SelectMany(s => s.Quantities)
+            .GroupBy(q => q.Name.ToString(), StringComparer.Ordinal).Select(g => g.First())
+            .Where(q => facet.PropertyName!.IsSatisfiedBy(q.Name.ToString()))
+            .Select(UnwrapQuantity).OfType<IIfcValue>())
+            ValidateDataType(context, result, value, facet.DataType);
     }
 
     private static IEnumerable<IIfcPropertySetDefinition> OrdinaryDefinitions(IPersistEntity item) => item switch
@@ -254,6 +253,32 @@ public sealed class StandardMaterialBinder(ILogger<MaterialFacetBinder> logger) 
         var objects = Expression.Call(typeof(Enumerable), nameof(Enumerable.OfType), [typeof(IIfcObjectDefinition)], expression);
         return base.BindWhereExpression(objects, facet);
     }
+}
+
+public sealed class StandardClassificationBinder(ILogger<IfcClassificationFacetBinder> logger) : IfcClassificationFacetBinder(logger)
+{
+    public override Expression BindWhereExpression(Expression expression, IfcClassificationFacet facet)
+    {
+        var objects = Expression.Call(typeof(Enumerable), nameof(Enumerable.OfType), [typeof(IIfcObjectDefinition)], expression);
+        return base.BindWhereExpression(objects, facet);
+    }
+}
+
+public sealed class StandardPartOfBinder(ILogger<PartOfFacetBinder> logger) : PartOfFacetBinder(logger)
+{
+    public override Expression BindWhereExpression(Expression expression, PartOfFacet facet)
+    {
+        var objects = Expression.Call(typeof(Enumerable), nameof(Enumerable.OfType), [typeof(IIfcObjectDefinition)], expression);
+        return Expression.Call(Expression.Constant(this), nameof(FilterCandidates), Type.EmptyTypes, objects, Expression.Constant(facet));
+    }
+
+    public IEnumerable<IIfcObjectDefinition> FilterCandidates(IEnumerable<IIfcObjectDefinition> candidates, PartOfFacet facet) =>
+        candidates.Where(item =>
+        {
+            var result = new IdsValidationResult(item, null);
+            base.ValidateEntity(item, facet, Cardinality.Expected, result);
+            return result.ValidationStatus == ValidationStatus.Pass;
+        });
 }
 
 public sealed class StandardAttributeBinder(ILogger<AttributeFacetBinder> logger, IValueMapper mapper) : AttributeFacetBinder(logger, mapper)

@@ -16,24 +16,31 @@ public sealed class EngineSession : IAsyncDisposable
 {
     private readonly ServiceProvider services = CreateServices();
 
-    private static ServiceProvider CreateServices()
+    internal static ServiceProvider CreateServices()
     {
         var services = new ServiceCollection().AddLogging().AddIdsValidation();
         services.AddTransient<StandardEntityBinder>();
         services.AddTransient<StandardPropertyBinder>();
         services.AddTransient<StandardAttributeBinder>();
         services.AddTransient<StandardMaterialBinder>();
+        services.AddTransient<StandardClassificationBinder>();
+        services.AddTransient<StandardPartOfBinder>();
         services.Configure<IdsBinderFactoryOptions>(o =>
         {
             o.DefaultBinderMappings[typeof(Xbim.InformationSpecifications.IfcTypeFacet)] = typeof(StandardEntityBinder);
             o.DefaultBinderMappings[typeof(Xbim.InformationSpecifications.IfcPropertyFacet)] = typeof(StandardPropertyBinder);
             o.DefaultBinderMappings[typeof(Xbim.InformationSpecifications.AttributeFacet)] = typeof(StandardAttributeBinder);
             o.DefaultBinderMappings[typeof(Xbim.InformationSpecifications.MaterialFacet)] = typeof(StandardMaterialBinder);
+            o.DefaultBinderMappings[typeof(Xbim.InformationSpecifications.IfcClassificationFacet)] = typeof(StandardClassificationBinder);
+            o.DefaultBinderMappings[typeof(Xbim.InformationSpecifications.PartOfFacet)] = typeof(StandardPartOfBinder);
         });
         return services.BuildServiceProvider();
     }
 
-    public async Task<ValidationReport> ValidateAsync(string ifc, string ids, CancellationToken token)
+    public Task<ValidationReport> ValidateAsync(string ifc, string ids, CancellationToken token) =>
+        XbimExecutionGate.RunAsync(() => ValidateModelAsync(ifc, ids, token), token);
+
+    private async Task<ValidationReport> ValidateModelAsync(string ifc, string ids, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var report = new ValidationReport();

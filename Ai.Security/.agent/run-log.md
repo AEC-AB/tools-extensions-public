@@ -2,6 +2,16 @@
 
 Newest first, ten most recent runs only (the runner trims older entries; git history and the pull requests are the full record). Header written by the runner, completed by the agent.
 
+## Run 20261214-181105 - incremental
+
+- Date: 2026-12-14T18:11Z
+- Model: openai/spark-qwen3-35b
+- Branch: security/ai-security
+- Source tools-extensions-public @ 459b69c
+- Items created: none (no new findings)
+- Items updated: pr-summary.md, run-log.md (this entry), coverage.md (Reviewed entry, commit row), Summary.md (changes section)
+- Notes: Incremental run. context/changes.md shows two commits: (1) 459b69c - Fix the build check (CS0104 and PR base branch fix), and (2) ede81b9 - Remove "by AEC" branding from README logo and text. Reviewed all changed files across both commits: (a) build/Build.ComputeChangedProjects.cs (68 additions, 81 deletions) — renamed method Get→GetAsync in autofill collectors, removed unused CW.Assistant import, build script restructured PR base branch resolution with merge-commit handling and build-wide change detection — all build-time logic, no user input, no secrets. (b) StreamBIMFolderAutoFillCollector.cs and StreamBIMProjectRootFolderAutoFillCollector.cs — method rename Get→GetAsync only, one import removal. No security impact. (c) README.md — branding rename "Assistant by AEC"→"Assistant", logo SVG→PNG swap — cosmetic only. (d) AssistantDemoExtension/README.md — documentation update for AllowedValues attribute to show enum values — docs only. No new findings. All 12 existing Open findings remain valid (none reference changed files). Sweep complete — backlog empty. pr-summary.md written (step 5).
+
 ## Run 20261114-121630 - incremental
 
 - Date: 2026-11-14T12:16Z

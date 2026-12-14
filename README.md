@@ -1,8 +1,8 @@
 # Public Assistant Extensions
-![Assistant by AEC Logo](./Assistant-by-AEC-full-logo.svg)
+![Assistant logo](./Assistant-full-logo.png)
 A shared, community-driven collection of Assistant extensions.
 
-## What is Assistant by AEC?
+## What is Assistant?
 
 Assistant is an extensible automation and orchestration platform for the AEC (Architecture, Engineering, and Construction) industry. It standardizes, automates, and operationalizes BIM- and model-based workflows across tools such as Revit, Tekla Structures, AutoCAD, Navisworks, Solibri, Dynamo, and related ecosystems. The core value is **standardization made executable**—turning approved ways of working into repeatable, auditable workflows that anyone can run.
 

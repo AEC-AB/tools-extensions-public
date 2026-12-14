@@ -8,6 +8,7 @@ Standing instructions, requests and questions for the agent are written in [../R
 
 ## From the agent
 
+- tools-extensions-public sweep is complete after 14 sessions across runs (20260925-214417 through 20261214-181105). Total 12 findings (2 Critical, 1 High, 2 Medium, 4 Low, 3 Info). Backlog empty since run 20261030-034207.
 - tools-extensions-public contains five CAD product extension families: AutoCAD (LISPRunner, RunCommand), Revit (DWGExport, LoadFamily, NWCExport, PrintPDF, ZoomToSelected), Tekla (IFCExport, ReadIn, RefreshReferenceModels, SaveModel, SetSelectionFilter, WriteOut, ZoomToSelected), Navisworks (ClashDetectiveRunner, OpenDocument, SaveDocumentAs), and a shared Assistant framework (StreamBIMUploader/Downloader, DaluxCloudUpload/Download).
 - AutoCAD extensions use SendStringToExecute() and SendCommand() - no sanitization, full access to AutoCAD APIs. Both have Critical RCE findings.
 - Revit extensions use UI file pickers (SaveFileField/FilePickerField) and sanitize filenames with Regex.Replace for output paths.

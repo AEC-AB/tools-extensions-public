@@ -8,7 +8,7 @@
 | Personal data | Email addresses, first names, last names — stored in `DaluxUser` model, no external consumers identified |
 | Location | `src/Assistant/dotnet/DaluxCloudUpload/Models/DaluxModels.cs:634-653` (DaluxUser model definition) |
 | First seen | 20261030-034207 |
-| Last verified | 20261030-034207 |
+| Last verified | 20261214-181105 |
 | Introduced | Not determined |
 
 ## What

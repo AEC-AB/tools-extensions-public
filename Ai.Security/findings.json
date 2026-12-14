@@ -149,10 +149,10 @@
     "status": "Open",
     "location": "src/Assistant/dotnet/DaluxCloudUpload/Models/DaluxModels.cs:634-653",
     "first_seen": "20261030-034207",
-    "last_verified": "20261030-034207",
+    "last_verified": "20261214-181105",
     "page": "SEC-012-personal-data-daluxuser-no-access-path.md",
     "introduced": "Not determined",
-    "notes": "DaluxUser model contains Email, FirstName, LastName. GetProjectUsersAsync method fetches users from Dalux API but is not called from anywhere in the codebase. No export, mail, or log paths identified. CLI extension only, not a web service.",
+    "notes": "DaluxUser model contains Email, FirstName, LastName. GetProjectUsersAsync method fetches users from Dalux API but is not called from anywhere in the codebase. No export, mail, or log paths identified. CLI extension only, not a web service. Re-verified at run 20261214-181105: commits 459b69c and ede81b9 changed only build scripts, method renames, and branding — no code path touched DaluxUser or DaluxApiService. Finding remains valid.",
     "category": "Personal data"
   }
 ]

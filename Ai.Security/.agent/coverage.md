@@ -12,7 +12,7 @@
 
 | Repo | Branch | Commit | Run |
 |---|---|---|---|
-| tools-extensions-public | main | 459b69c | 20261214-181105 |
+| tools-extensions-public | main | ede81b9 | 20261214-181105 |
 
 | Repo | Branch | Commit | Run |
 |---|---|---|---|
@@ -71,11 +71,8 @@
 | Personal data | DaluxUser personal data access path | 20261030-034207 | SEC-012: DaluxUser model has Email, FirstName, LastName. GetProjectUsersAsync is not called from anywhere in the codebase. CLI extension only, no web API serving this data. SEC-002 related finding already covers Dalux API key handling. |
 | Incremental review | AssistantDemoExtension AllowedValues fix | 20261114-121630 | Commit 0f3f47d changed AssistantDemoExtensionArgs.cs line 163 from nameof() strings to enum values - bug fix, no security impact. README.md updated to match. No existing findings reference AssistantDemoExtension; no new findings created. |
 | Incremental review | Commit 459b69c changes: build ComputeChangedProjects, autofill Get→GetAsync, branding rename | 20261214-181105 | Build script: Added PR merge commit handling, build-wide change detection, Directory.Build.targets support - all build-time logic, no user input, no secret handling. Autofill collectors: interface method Get renamed to GetAsync to match updated IAsyncAutoFillCollector, removed unused import. README.md: branding "Assistant by AEC" → "Assistant" only. Logo: SVG removed, PNG added. No security issues introduced. No existing findings affected. All existing Open findings remain valid. |
+| Personal data | Who can read, export or log it | 20261214-181105 | Re-verified SEC-012: DaluxUser model has Email, FirstName, LastName; GetProjectUsersAsync defined but not called from anywhere (grep confirmed zero callers). No export, mail, log, or web API routes expose this data. CLI extension only. Commits 459b69c and ede81b9 touched only build scripts, method renames, and branding — no code path modified. Finding remains valid. |
 
 ## Backlog
-
-| Category | Area | Why | Hint |
-|---|---|---|---|
-| Personal data | Who can read, export or log it | 0 file(s) handle it, 0 export or mail line(s), 3 stored field(s) | security-facts.md section 5; task category 4 |
 
 Empty — all tracked areas reviewed.

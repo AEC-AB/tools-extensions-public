@@ -1,12 +1,11 @@
 using System.Runtime.Versioning;
-using CW.Assistant.Extensions.Assistant.Collectors;
 
 namespace StreamBIMUploader;
 
 [SupportedOSPlatform("windows")]
 internal class StreamBIMProjectRootFolderAutoFillCollector : IAsyncAutoFillCollector<StreamBIMUploaderArgs>
 {
-    public async Task<Dictionary<string, string>> Get(StreamBIMUploaderArgs args, CancellationToken cancellationToken)
+    public async Task<Dictionary<string, string>> GetAsync(StreamBIMUploaderArgs args, CancellationToken cancellationToken)
     {
         try
         {

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ExtensionId>WaitForModelToBePublished</ExtensionId>
+    <Authors>COWI Tools</Authors>
+    <Version>0.0.4</Version>
+    <Title>Wait For Models To Be Published</Title>
+    <Description>Use this extension to wait for models to finish publishing. You can configure this task to wait for one or many models.</Description>
+    <PackageTags>AssistantExtension;Assistant;Extension</PackageTags>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageIconUrl></PackageIconUrl>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <LangVersion>11</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="Icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+</Project>

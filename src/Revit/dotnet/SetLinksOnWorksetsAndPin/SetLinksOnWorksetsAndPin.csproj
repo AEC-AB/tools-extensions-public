@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ExtensionId>SetLinksOnWorksetsAndPin</ExtensionId>
+    <Authors>COWI Tools</Authors>
+    <Version>0.1.4</Version>
+    <Title>Set Links On Worksets And Pin</Title>
+    <Description>Moves links to separate worksets and make sure they are pinned</Description>
+    <PackageTags>Revit;Assistant;Extension;Links;Worksets</PackageTags>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageIconUrl></PackageIconUrl>
+    <!--
+    Adjust MainRevitVersion to get IntelliSense for the correct version do a
+    dotnet restore to restore the correct nuget packages for the selected Revit version.
+    -->
+    <MainRevitVersion Condition="'$(Configuration)' == 'Debug'">2024</MainRevitVersion>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+
+
+  <ItemGroup>
+    <None Include="Icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+</Project>

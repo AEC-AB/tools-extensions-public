@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ExcludeRevitVersions>2019;2020</ExcludeRevitVersions>
+    <ExtensionId>DRofusOccurenceSync</ExtensionId>
+    <Authors>COWI Tools</Authors>
+    <Version>0.4.2</Version>
+    <Title>dRofus Occurence Sync</Title>
+    <Description>Sync Revit elements with dRofus Occurences</Description>
+    <PackageTags>Revit;Assistant;Extension;Automation;dRofus</PackageTags>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageIconUrl>https://cowi-tools.visualstudio.com/f7c2ca28-a7af-4180-a54e-2cfc099d4e0e/_apis/git/repositories/cc06caf5-77e2-4193-a9b7-c9105d01728b/Items?path=%2FMacroIcon.png&amp;versionDescriptor%5BversionOptions%5D=0&amp;versionDescriptor%5BversionType%5D=0&amp;versionDescriptor%5Bversion%5D=master&amp;download=false&amp;resolveLfs=true&amp;%24format=octetStream&amp;api-version=5.0-preview.1</PackageIconUrl>
+    <!--
+    Adjust MainRevitVersion to get IntelliSense for the correct version do a
+    dotnet restore to restore the correct nuget packages for the selected Revit version.
+    -->
+    <MainRevitVersion Condition="'$(Configuration)' == 'Debug'">2025</MainRevitVersion>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+
+  <Import Project=".\tests\ExcludeTests.targets" />
+
+  <ItemGroup>
+    <None Include="Icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="dRofusClient.Revit.$(MainRevitVersion)" Version="1.0.12" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <AssemblyName>$(ExtensionId).$(MainRevitVersion).$(Version)</AssemblyName>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ExtensionId>IfcToRvt</ExtensionId>
+    <Authors>COWI Tools</Authors>
+    <Version>0.0.4</Version>
+    <Title>Ifc To Rvt</Title>
+    <Description>IfcToRvt Description</Description>
+    <PackageTags>Revit;Assistant;Extension</PackageTags>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageIconUrl></PackageIconUrl>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+
+
+  <ItemGroup>
+    <None Include="Icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+</Project>

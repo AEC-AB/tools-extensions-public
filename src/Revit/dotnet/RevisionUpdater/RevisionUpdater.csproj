@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IncludeRevit2027>true</IncludeRevit2027>
+    <ExcludeRevitVersions>2019;2020</ExcludeRevitVersions>
+    <ExtensionId>RevisionUpdater</ExtensionId>
+    <Authors>COWI Tools</Authors>
+    <Version>0.2.5</Version>
+    <Title>Revision Updater</Title>
+    <Description>Revision Updater monitors geometric and parameter value changes to marked elements. The tool keeps track of dates and let users add a comment for the change.</Description>
+    <PackageTags>Revit;Assistant;Extension;Monitor</PackageTags>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageIconUrl>https://cowi-tools.visualstudio.com/f7c2ca28-a7af-4180-a54e-2cfc099d4e0e/_apis/git/repositories/cc06caf5-77e2-4193-a9b7-c9105d01728b/Items?path=%2FMacroIcon.png&amp;versionDescriptor%5BversionOptions%5D=0&amp;versionDescriptor%5BversionType%5D=0&amp;versionDescriptor%5Bversion%5D=master&amp;download=false&amp;resolveLfs=true&amp;%24format=octetStream&amp;api-version=5.0-preview.1</PackageIconUrl>
+    <!--
+    Adjust MainRevitVersion to get IntelliSense for the correct version. Do a
+    dotnet restore to restore the correct nuget packages for the selected Revit version.
+    -->
+    <MainRevitVersion Condition="'$(Configuration)' == 'Debug'">2025</MainRevitVersion>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+
+
+  <ItemGroup>
+    <None Include="Icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NLog.Extensions.Logging" Version="5.3.14" />
+    <PackageReference Include="MVVMFluent.WPF" Version="0.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>compile</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Resources.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="LightInject" Version="7.0.1" />
+    <PackageReference Include="DependencyInjection.SourceGenerator.LightInject.Contracts" Version="2.0.0" />
+  </ItemGroup>
+
+</Project>

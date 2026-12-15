@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IncludeRevit2027>true</IncludeRevit2027>
+    <ExcludeRevitVersions>2019</ExcludeRevitVersions>
+    <ExtensionId>CreateCeilingProfiles</ExtensionId>
+    <Authors>COWI Tools</Authors>
+    <Version>1.2.1</Version>
+    <Title>CreateCeilingProfiles</Title>
+    <Description>Generate and selectively regenerate ceiling and floor surface-pattern profiles.</Description>
+    <PackageTags>Revit;Assistant;Extension;Automation</PackageTags>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageProjectUrl>https://cowi-tools.visualstudio.com/COWI-Tools%20Macros/_git/CreateCeilingProfiles?path=%2FREADME.md&amp;version=GBmaster</PackageProjectUrl>
+    <RepositoryUrl>https://cowi-tools.visualstudio.com/COWI-Tools%20Macros/_git/CreateCeilingProfiles</RepositoryUrl>
+   <PackageIconUrl>https://cowi-tools.visualstudio.com/f7c2ca28-a7af-4180-a54e-2cfc099d4e0e/_apis/git/repositories/cc06caf5-77e2-4193-a9b7-c9105d01728b/Items?path=%2FMacroIcon.png&amp;versionDescriptor%5BversionOptions%5D=0&amp;versionDescriptor%5BversionType%5D=0&amp;versionDescriptor%5Bversion%5D=master&amp;download=false&amp;resolveLfs=true&amp;%24format=octetStream&amp;api-version=5.0-preview.1</PackageIconUrl>
+    <!--
+    Adjust MainRevitVersion to get IntelliSense for the correct version do a
+    dotnet restore to restore the correct nuget packages for the selected Revit version.
+    -->
+    <MainRevitVersion Condition="'$(MainRevitVersion)' == ''">2026</MainRevitVersion>
+    <LangVersion>12</LangVersion>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+
+  <Target Name="CheckPatternExportApi" BeforeTargets="PrepareForBuild" Condition="'$(MainRevitVersion)' == '2019'">
+    <Error Text="Native surface-pattern export requires Revit 2020 or later. Use the previous extension release for Revit 2019." />
+  </Target>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CeilingProfilesIntegrationTests.$(MainRevitVersion).$(Version)" />
+    <PackageReference Include="NetTopologySuite" Version="2.6.0" />
+    <Compile Remove="Tests\**\*.cs" />
+    <None Update="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" Pack="true" PackagePath="" />
+    <None Include="Icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <AssemblyName>$(ExtensionId).$(MainRevitVersion).$(Version)</AssemblyName>
+  </PropertyGroup>
+
+</Project>

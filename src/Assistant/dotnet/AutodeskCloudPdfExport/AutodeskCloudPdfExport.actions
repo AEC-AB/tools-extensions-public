@@ -1,0 +1,189 @@
+{
+  "Version": 4,
+  "ActionConfigs": [
+    {
+      "Id": "f222fb12-ad16-4a34-bc7e-59ef1b7d43c9",
+      "IsChecked": true,
+      "Name": "Assistant extension",
+      "Tasks": [
+        {
+          "TaskTypeId": "ea019a89-5170-4d1e-b6d6-e6e152ab6ed7",
+          "SubTasks": [
+            {
+              "TaskTypeId": "983c11f4-e493-4ec6-97a3-999bfbba0ba0",
+              "Input": {
+                "ProjectId": "${{ Loop.ProjectId }}",
+                "ModelIds": "[\"${{ Loop.ItemId }}\"]"
+              },
+              "Output": null,
+              "BrowserMode": 0,
+              "UseNugetBrowser": true,
+              "Package": {
+                "Name": "WaitForModelToBePublished",
+                "Version": "0.0.2",
+                "View": "Release"
+              },
+              "AssemblyPath": null,
+              "Develop": null,
+              "Id": "1432214d-067f-4832-9f0b-ce81ed14ac33",
+              "Disabled": true,
+              "GeneratedName": "Wait For Model To Be Published",
+              "UserDefinedName": null,
+              "Condition": 0,
+              "TreatErrorsAsWarnings": false,
+              "Timeout": null,
+              "Logins": []
+            },
+            {
+              "TaskTypeId": "983c11f4-e493-4ec6-97a3-999bfbba0ba0",
+              "Input": {
+                "ProjectId": "${{ Loop.ProjectId }}",
+                "ModelIds": "[\"${{ Loop.ItemId }}\"]"
+              },
+              "Output": null,
+              "BrowserMode": 2,
+              "UseNugetBrowser": false,
+              "Package": null,
+              "AssemblyPath": null,
+              "Develop": {
+                "ProjectPath": "%USERPROFILE%\\source\\repos\\cowitools\\extensions\\dotnet\\assistant\\WaitForModelToBePublished\\WaitForModelToBePublished.csproj"
+              },
+              "Id": "056a67e7-4305-42c4-a03b-d683a19d3fb2",
+              "Disabled": false,
+              "GeneratedName": "WaitForModelToBePublished",
+              "UserDefinedName": null,
+              "Condition": 0,
+              "TreatErrorsAsWarnings": false,
+              "Timeout": null,
+              "Logins": []
+            },
+            {
+              "TaskTypeId": "983c11f4-e493-4ec6-97a3-999bfbba0ba0",
+              "Input": {
+                "ProjectId": "${{ Loop.ProjectId }}",
+                "FileId": "${{ Loop.ItemId }}",
+                "SavePath": "C:\\Temp\\test.pdf"
+              },
+              "Output": null,
+              "BrowserMode": 2,
+              "UseNugetBrowser": false,
+              "Package": null,
+              "AssemblyPath": null,
+              "Develop": {
+                "ProjectPath": "%USERPROFILE%\\source\\repos\\cowitools\\extensions\\dotnet\\assistant\\AutodeskCloudPdfExport\\AutodeskCloudPdfExport.csproj"
+              },
+              "Id": "6bea9fe3-22a6-4f3e-8480-1c09d7b9c846",
+              "Disabled": true,
+              "GeneratedName": "AutodeskCloudPdfExport",
+              "UserDefinedName": null,
+              "Condition": 0,
+              "TreatErrorsAsWarnings": false,
+              "Timeout": null,
+              "Logins": []
+            },
+            {
+              "TaskTypeId": "983c11f4-e493-4ec6-97a3-999bfbba0ba0",
+              "Input": {},
+              "Output": null,
+              "BrowserMode": 0,
+              "UseNugetBrowser": true,
+              "Package": {
+                "Name": "AutodeskCloudPdfExport",
+                "Version": "0.0.1",
+                "View": "Local"
+              },
+              "AssemblyPath": null,
+              "Develop": null,
+              "Id": "34c227f8-444f-4398-9c7b-447b4fd5d23b",
+              "Disabled": true,
+              "GeneratedName": "Autodesk Cloud Pdf Export",
+              "UserDefinedName": null,
+              "Condition": 0,
+              "TreatErrorsAsWarnings": false,
+              "Timeout": null,
+              "Logins": []
+            }
+          ],
+          "LoopingSource": {
+            "TypeId": "4e4c9f51-03fe-4c26-9d1d-cae171e4db9c",
+            "HubId": "b.51fcbb79-5088-4a8b-9d8a-2057dc38d47a",
+            "ProjectId": "b.76a07a48-e6ab-4c8c-8858-b98d7e619c64",
+            "FolderId": "urn:adsk.wipemea:fs.folder:co.6e-6BUh-QzCegVWbm3N6ag",
+            "Path": "Project Files\\01_WIP\\Architectural Team",
+            "Pattern": null,
+            "SearchSubfolders": true,
+            "OnlyIncludeC4RModels": true,
+            "UseRegex": false,
+            "IncludePathInFilter": false
+          },
+          "LoopingConfig": {
+            "Key": "Loop"
+          },
+          "CheckedItems": [
+            {
+              "Key": "urn:adsk.wipemea:dm.lineage:J9Zrf5otQ2aLefiYrw2bIA",
+              "DisplayName": "ACC_ARCH"
+            }
+          ],
+          "ExecuteInParallel": false,
+          "Id": "80ba01c9-d8be-4886-883c-78a6c373eadf",
+          "Disabled": false,
+          "GeneratedName": "Loop",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        }
+      ],
+      "GroupId": "11300277-2a58-4cf6-8a23-895ede36ed55",
+      "Variables": [],
+      "Retires": 0
+    },
+    {
+      "Id": "cf7d3dd4-64fd-47da-9d1f-315caa472917",
+      "IsChecked": false,
+      "Name": "Action",
+      "Tasks": [
+        {
+          "TaskTypeId": "8035a1dd-2c85-4c96-bf24-092cc9852663",
+          "Files": [],
+          "HubId": null,
+          "ProjectId": null,
+          "DownloadOnlyIfNewer": false,
+          "Id": "d43f1eec-7770-4dd2-ad8f-2514ad05096a",
+          "Disabled": false,
+          "GeneratedName": "BIM 360 Download",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        }
+      ],
+      "GroupId": "098aaad8-50e7-4712-baa9-6e0cd9bedc4d",
+      "Variables": [],
+      "Retires": 0
+    }
+  ],
+  "SchedulingConfig": {
+    "Schedules": []
+  },
+  "ActionGroups": [
+    {
+      "Id": "11300277-2a58-4cf6-8a23-895ede36ed55",
+      "Name": "Group 1",
+      "Variables": []
+    },
+    {
+      "Id": "098aaad8-50e7-4712-baa9-6e0cd9bedc4d",
+      "Name": "Group",
+      "Variables": []
+    }
+  ],
+  "Variables": [],
+  "Settings": {
+    "LogActionRuns": false
+  },
+  "RequiredLogins": []
+}

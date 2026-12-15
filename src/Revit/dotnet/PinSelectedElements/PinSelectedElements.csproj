@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ExtensionId>PinSelectedElements</ExtensionId>
+    <Authors>AEC</Authors>
+    <Version>0.0.4</Version>
+    <Title>Pin Selected Elements</Title>
+    <Description>Run pin, unpin or invert pin on selected or filtered elements</Description>
+    <PackageTags>Revit;Assistant;Extension</PackageTags>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageIconUrl></PackageIconUrl>
+    <!--
+    Adjust MainRevitVersion to get IntelliSense for the correct version do a
+    dotnet restore to restore the correct nuget packages for the selected Revit version.
+    -->
+    <MainRevitVersion Condition="'$(Configuration)' == 'Debug'">2025</MainRevitVersion>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+
+
+  <ItemGroup>
+    <None Include="Icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+</Project>

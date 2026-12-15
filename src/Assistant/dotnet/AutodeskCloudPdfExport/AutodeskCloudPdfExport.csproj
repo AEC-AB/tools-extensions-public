@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ExtensionId>AutodeskCloudPdfExport</ExtensionId>
+    <Authors>AEC</Authors>
+    <Version>0.0.6</Version>
+    <Title>Autodesk Cloud Pdf Export</Title>
+    <Description>Export PDFs from Revit and DWG files in ACC. This will execute in the cloud and does not require Revit or AutoCAD running.</Description>
+    <PackageTags>AssistantExtension;Assistant;Extension</PackageTags>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageIconUrl></PackageIconUrl>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="Icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+</Project>

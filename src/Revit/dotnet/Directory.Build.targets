@@ -4,6 +4,7 @@
     <ItemGroup>
         <ExcludedRevitVersion Include="$(ExcludeRevitVersions)"
             Condition="'$(ExcludeRevitVersions)'!=''" />
+        <AllRevitVersion Include="2027" Condition="'$(IncludeRevit2027)' == 'true'" />
         <SupportedRevitVersion Include="@(AllRevitVersion)" Exclude="@(ExcludedRevitVersion)" />
     </ItemGroup>
 

@@ -1,0 +1,303 @@
+{
+  "Version": 4,
+  "ActionConfigs": [
+    {
+      "Id": "53764f66-a960-42bb-a081-ea2689126b94",
+      "IsChecked": false,
+      "Name": "Copies the test model to a temp folder and opens it",
+      "Tasks": [
+        {
+          "TaskTypeId": "02b00c3f-aeb5-4de3-b933-9dbcae679272",
+          "Version": "R${{ RevitVersion }}",
+          "Id": "af629963-036a-40a0-9fc1-b7548b79f32f",
+          "Disabled": false,
+          "GeneratedName": "Start Revit R${{ RevitVersion }}",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        },
+        {
+          "TaskTypeId": "0f0d75df-dd2a-4245-ac80-ea51b09a9c8b",
+          "FilePath": "${{ TestFilePath }}",
+          "CopyOnlyIfNewer": false,
+          "LocationPath": "${{ TempTestFilePath }}",
+          "OverwriteFile": true,
+          "OverwriteIfFileSizeChanged": false,
+          "Id": "0c0d4848-50b7-466a-826e-4ee2572a402e",
+          "Disabled": false,
+          "GeneratedName": "Copy ${{ TestFilePath }}",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        },
+        {
+          "DocumentPath": "${{ TempTestFilePath }}",
+          "Worksets": [],
+          "GetWorksetsFromVariable": false,
+          "WorksetsVariable": "",
+          "TaskTypeId": "13d5957a-5400-453a-aeff-b1f65ab5a221",
+          "DetachFromCentral": "False",
+          "DiscardWorksets": "False",
+          "Audit": "False",
+          "EnsureLinksLoaded": "True",
+          "MinDiskSpace": 5,
+          "OpenFromC4R": false,
+          "ProjectGuid": null,
+          "ModelGuid": null,
+          "WorksetConfigurationOption": "CloseAllWorksets",
+          "Id": "21c02749-d7c4-41b1-84f9-2497bc601ccb",
+          "Disabled": false,
+          "GeneratedName": "Open ${{ TempTestFilePath }}",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        }
+      ],
+      "GroupId": "8ff1cf18-18b9-4a95-a2e5-460aed790a78",
+      "Variables": [],
+      "Retires": 0
+    },
+    {
+      "Id": "72a0c3bb-3b1b-431c-8345-5fd8fab91d0e",
+      "IsChecked": false,
+      "Name": "Create circuits for data sockets and combine indext",
+      "Tasks": [
+        {
+          "TaskTypeId": "092aec04-4d64-4c08-9c2c-c6719824ccaf",
+          "Variables": [
+            {
+              "Key": "Assistant:DisablePopupCloser",
+              "Value": "True"
+            }
+          ],
+          "Id": "90a0ddfc-6beb-4da8-99a9-a1e9377d03d1",
+          "Disabled": false,
+          "GeneratedName": "Set variables",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        },
+        {
+          "TaskTypeId": "21160144-4eb3-43dd-8200-1ce7ae58e221",
+          "AssemblyPath": "C:\\Users\\ktu\\source\\repos\\Macros\\ElectricalSystemConnection\\bin\\Debug\\netstandard2.0\\publish\\ElectricalSystemConnection.dll",
+          "FormData": {
+            "NumberOfElementsPerCircuit": "1",
+            "PanelOption": "SelectPanel",
+            "BatchOfConnectors": "300",
+            "ElectricalSystemType": "Data",
+            "ReconnectConnectors": "IgnoreElementsWithSystems",
+            "PhaseName": "New Construction",
+            "Voltage": "230 V",
+            "Phases": "0",
+            "ParameterFilters": "{}",
+            "DefaultHeight": "0",
+            "AddIndexType": "CombineCircuitNumbers",
+            "IndexParameterName": "MC Running Index 1",
+            "IndexFormat": "000",
+            "IndexSeparator": "/"
+          },
+          "Output": null,
+          "UseNugetBrowser": false,
+          "Nuget": null,
+          "Id": "9f6e312d-9351-4e73-af1c-24579cf86e87",
+          "Disabled": false,
+          "GeneratedName": "Run ElectricalSystemConnection.dll",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        }
+      ],
+      "GroupId": "65b6a8bb-3076-4536-aca6-220b741771f5",
+      "Variables": [],
+      "Retires": 0
+    },
+    {
+      "Id": "a664ae60-fa3e-45ef-80b2-fa7955485c99",
+      "IsChecked": true,
+      "Name": "Create circuits for fire system and add a running index to the elements",
+      "Tasks": [
+        {
+          "TaskTypeId": "092aec04-4d64-4c08-9c2c-c6719824ccaf",
+          "Variables": [
+            {
+              "Key": "Assistant:DisablePopupCloser",
+              "Value": "True"
+            }
+          ],
+          "Id": "90a0ddfc-6beb-4da8-99a9-a1e9377d03d1",
+          "Disabled": false,
+          "GeneratedName": "Set variables",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        },
+        {
+          "TaskTypeId": "21160144-4eb3-43dd-8200-1ce7ae58e221",
+          "AssemblyPath": "C:\\Users\\ktu\\source\\repos\\Macros\\ElectricalSystemConnection\\bin\\Debug\\netstandard2.0\\publish\\ElectricalSystemConnection.dll",
+          "FormData": {
+            "NumberOfElementsPerCircuit": "124",
+            "PanelOption": "SelectPanel",
+            "BatchOfConnectors": "100",
+            "ElectricalSystemType": "FireAlarm",
+            "ReconnectConnectors": "IncludeInExsistingSystem",
+            "PhaseName": "New Construction",
+            "Voltage": "230 V",
+            "Phases": "0",
+            "ParameterFilters": "{}",
+            "DefaultHeight": "0",
+            "AddIndexType": "AddIndexToElement",
+            "IndexParameterName": "MC Running Index 1",
+            "IndexFormat": "000"
+          },
+          "Output": null,
+          "UseNugetBrowser": false,
+          "Nuget": null,
+          "Id": "9f6e312d-9351-4e73-af1c-24579cf86e87",
+          "Disabled": false,
+          "GeneratedName": "Run ElectricalSystemConnection.dll",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        }
+      ],
+      "GroupId": "d02de25f-0c1f-4158-ad43-d0488a6f408f",
+      "Variables": [],
+      "Retires": 0
+    },
+    {
+      "Id": "6fa1b497-7b23-41dc-9aa8-a84f55d56aa8",
+      "IsChecked": false,
+      "Name": "Create a new electrical circuit system",
+      "Tasks": [
+        {
+          "TaskTypeId": "092aec04-4d64-4c08-9c2c-c6719824ccaf",
+          "Variables": [
+            {
+              "Key": "Assistant:DisablePopupCloser",
+              "Value": "True"
+            }
+          ],
+          "Id": "90a0ddfc-6beb-4da8-99a9-a1e9377d03d1",
+          "Disabled": false,
+          "GeneratedName": "Set variables",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        },
+        {
+          "TaskTypeId": "21160144-4eb3-43dd-8200-1ce7ae58e221",
+          "AssemblyPath": "C:\\Users\\ktu\\source\\repos\\Macros\\ElectricalSystemConnection\\bin\\Debug\\netstandard2.0\\publish\\ElectricalSystemConnection.dll",
+          "FormData": {
+            "NumberOfElementsPerCircuit": "124",
+            "PanelOption": "SelectPanel",
+            "BatchOfConnectors": "100",
+            "ElectricalSystemType": "PowerCircuit",
+            "ReconnectConnectors": "CreateNewSystem",
+            "PhaseName": "New Construction",
+            "Voltage": "230 V",
+            "Phases": "0",
+            "ParameterFilters": "{}",
+            "DefaultHeight": "0"
+          },
+          "Output": null,
+          "UseNugetBrowser": false,
+          "Nuget": null,
+          "Id": "9f6e312d-9351-4e73-af1c-24579cf86e87",
+          "Disabled": false,
+          "GeneratedName": "Run ElectricalSystemConnection.dll",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        }
+      ],
+      "GroupId": "fcad7131-8b7b-4ece-9304-67af77828d0b",
+      "Variables": [],
+      "Retires": 0
+    }
+  ],
+  "SchedulingConfig": {
+    "Schedules": []
+  },
+  "ActionGroups": [
+    {
+      "Id": "8ff1cf18-18b9-4a95-a2e5-460aed790a78",
+      "Name": "Open test model",
+      "Variables": [
+        {
+          "Key": "Assistant:Icon",
+          "Value": "{\"Base64Icon\":\"iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAJ1SURBVHhe7Zo/SxxBGMYvYpEihYWFRYoUKSxshAQEUyRFwMLSD6DYaJcPEDBgZeVH0MIugTSBNIGkUFKYIl0ELQUFAwkkYCPo8+wMy93eOzO7t3vu7Mz84MfMNnezz829M/unl0gkEolEIpGIlAe6dTEJ5+BUdjQa/+EP1e0OT+BneA1vG/AN7AwL8B+UTqSOnQjhIfwFpRNoQu9DWIbSwJvU6xC2oTTopvU2hD0oDbgrXsGPcANyBatM1wPo9xhyNROZ0G3IPIP8QUViCIC8hCuqO0gsAZBF3Q5g2gpzyqyqbs4J3FFd71mHL1Q35wt8rbpupCL4FXaFWXgBneMP9S/A2TqvWysh14BL+ApaQwi9CDpDqFIEv0F+2H3yFD5WXSe2+w0zcAtuZkclaLMIcuv6DnI7WxyDS9u1RaUtcVsBcJDfYfG7q1jpAsu3GvAW8kZMHXZh7avMtmbAKNPeZKkQfJoBLHjTqtsIpWaCTwGYqj1XKps2nCGEvg8g1hBiCIAYQ4glACKGEFMAZCiE2AIgDGFJdeMMgPDaICPWAHJCCEDaG/RrJc0A3UZLCkC30ZIC0G20pAB0W+S3bvvhA0bpzssoFu84t4YpgCPdBo8pAD4DOFfdsDEF8BfyIcJNdhQwtiL4CT6HP7OjQHFeLGh4w5KvmtR5VbafQ3imujksstKt97JjNMGiW2QN7quuP5hWmbpIn5mvQra/QBT4FIC09yDSL1hFCdN3tc4fKJ1E0+a1zLe/wIFux8kHyGXeSx7BUyj9ak3IF6eafP44Fjg9pafTdX0Ph06+7ho7Tjgb+K5A2VdkTLDgcd/h7bRPtEevdweQBMYtCN5kVQAAAABJRU5ErkJggg==\",\"PackIcon\":\"FolderFileOutline\"}"
+        }
+      ]
+    },
+    {
+      "Id": "65b6a8bb-3076-4536-aca6-220b741771f5",
+      "Name": "Data circuit",
+      "Variables": [
+        {
+          "Key": "Assistant:Icon",
+          "Value": "{\"Base64Icon\":\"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\",\"PackIcon\":\"CableData\"}"
+        }
+      ]
+    },
+    {
+      "Id": "d02de25f-0c1f-4158-ad43-d0488a6f408f",
+      "Name": "Fire circuit",
+      "Variables": [
+        {
+          "Key": "Assistant:Icon",
+          "Value": "{\"Base64Icon\":\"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\",\"PackIcon\":\"Fire\"}"
+        }
+      ]
+    },
+    {
+      "Id": "fcad7131-8b7b-4ece-9304-67af77828d0b",
+      "Name": "Elektro circuit",
+      "Variables": [
+        {
+          "Key": "Assistant:Icon",
+          "Value": "{\"Base64Icon\":\"iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAI2SURBVHhe7ZehTsNQFIbv7bCgEQgELzA0ZG+wBElAgMDjUTwBFkN4BYbCjQSCg5SEBItEErAbl/7jYkjasvXcc/6FfknXc0Wb5f/+dneupYWD3rC3EEdVsng25+P9czeOqlAE0B301px3O3GpCkcD/Pio+Pyfj8DEfnAm9Qf2DSjse+9N7APTAKztA9sGGNsHZgEw2Ad2DSCwD0wCYLEPbBpAYh+oB8BkH+g3gMg+UA2AzT7QbQCZfaAWAKN9oNcAQvtAJQBW+0CnAaT2QfIAmO2D9A0gtg98PCdhYt+NnxMGkD/0b7pxnom0DSixH0J4jWMjvAvHcZyZZAFUPPt58c2v4tyE/L5/exHnmUnXgBL7EtaA1H2SBFBlX8JagdR9EjWgxn7mwlkR0H7dEYJ7mlz4Cyn7QPxXoOLNP9UbW+o+dcg3QOrZT/wO+UG0AfNmH8g2YM7sA7EGlFnDpifLwnZcljIahbfHrbtc0z6Qa0CZNe+XQ8iGdUen0zn5vkDPPhBpQIW1abgugjjQtA9kGlBibWqU7YPGDRCyXxBeio3PiqZ90LwBUvadX9W2D8R3gn+he7lx7p3fi8sqktoH8jtBQVLbB8wBiP3jq4I2AA37gDUAFfuAMgAt+4AxADX7gC4ATfuALQBV+4AqAG37gCkAdfuAJgAL+4AlABP7gCIAK/uAIQAz+8A8AEv7wDoAU/vANABr+8AyAHP7wCwABvtmrA82D+NojkkDFpey0zi2tJji3BfsGQ0a6RSNGQAAAABJRU5ErkJggg==\",\"PackIcon\":\"LightningBoltOutline\"}"
+        }
+      ]
+    }
+  ],
+  "Variables": [
+    {
+      "Key": "Assistant:Icon",
+      "Value": "{\"Base64Icon\":\"iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAPhSURBVHhe7ZtBqE1BGMcfWVhYWFAUZWFhQRTKwoJSFAuKoigLC4pQFpaUskASZUFRlI2FQhFFUSyIohBFURRFURTF/9edW8/cmXvPN2fOvedyfvVr7jvdN2/Od+bMfGfOvJGGhoaG/5kxruzGOLlILpBzOTAEvJAP5F35gwOpzJL35O8h9Znk4iXByX+VoYqHyZ9yiTRBtx/mK+/7Wk6QhVksQxUNsxtlB2Nd6cOA968x35V/EQtA7tGe0fiwXCeny7PS57acLNfIA/KmzMk8VxbijAx1I4vf5Uk5W/qE6r8lfWbKo/Kz9L9vNVR/tAeU5YScKrfJpxxI5JXcLek1++UvmZXcAXgjl8od8gsHMvFN7pML5WMO5CJnAC7KOZJ7uSo4eYJAD6sU6xhwXJI79JO9MtSWmMExIIYlAIfkoNglQ20KWUkALshBc1CG2uabPQAvpSm9rAhuvTsy1MbRZp0GmY42SEbnQUNbNsmkWSc1AIzCPG/XBaZf8gQzKQEg4sdaH2vFaWnuBSkBOC+JeN3gdjRfmJQAHHFlHeHWNKXL1gBw5cvk9lXzSfLkWRhrAK65ss5cd2UhrAG46so6c8WVhbAGIDb1kRDxPPDEeUpOkbmw1M8tWmopHGKZYAgax/Kz/933cposS0r9LIL63y+dCb5zpQ+5OEvoPlwhrlpZUuqPtbUDSwA+uNKn25q7eT0+QEr9sbZ2YAlAbH4d78oQOdYIUuovnAtYAhAbdLrNu/ddWYaU+ksPwJZBkD/GgOR/l9dqoRVhKyn1Fx4EY8QCMEmGYDS+LGkU3pA5Tr6NtX6+47c9SwCWybrDu4RQ27MsiCx3ZZ1Z4cpCWAOwypV1ZqUrC2ENAAnJjNbHWkLWaMo9rAGAna6sI1tkt7yhMN1WhXnpWXqerQBOPDRdts22Kswf2tr6WCvWy2wXplsPQOZZppu6QH7yVoba2jZbDwAGG94K9ft9YAzWB5IevVMDAGyjGeR7wTa8H1zd+piPXrfAaLfLQbFWsg0u1C7fLKlwzD2y3zDoFT15rDQAyF6eomNCqH5LAwm4//u9zDoIhuBe5C1taPkqF+2nwmxjT84AAPtyH0muUO4ZYrNkRTjr80juAACJEleIRQm2scTWEIowUdKz2IvAbcPPWakiAG3orqzokqCck8wWTJ29egYbGsnpmdv5XcaWvidd1g1IFnmWCK3YxI7nkk2bHcR6QJWbH7hFyCR9Ysdz8dCVhaAxobcxw+pHaR6LGNEtiUadJWNMgtWV0BLzsMiV73ryRf5pivuShw3225u2nA+Q55J7/pJk00RDQ0NDQycjI38AG14tROY4/BEAAAAASUVORK5CYII=\",\"PackIcon\":\"PowerSocketDe\"}"
+    },
+    {
+      "Key": "TestFilePath",
+      "Value": "C:\\Users\\ktu\\source\\repos\\Macros\\ElectricalSystemConnection\\Tests\\ElectricalSystemConnectionTests.rvt"
+    },
+    {
+      "Key": "RevitVersion",
+      "Value": "2023"
+    },
+    {
+      "Key": "TempTestFilePath",
+      "Value": "%TEMP%\\ElectricalSystemConnection\\ElectricalSystemConnectionTests.rvt"
+    }
+  ],
+  "Settings": {
+    "LogActionRuns": false
+  },
+  "RequiredLogins": []
+}

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IncludeRevit2027>true</IncludeRevit2027>
+    <ExcludeRevitVersions>2019</ExcludeRevitVersions>
+    <ExtensionId>CeilingProfilesIntegrationTests</ExtensionId>
+    <Version>1.0.0</Version>
+    <MainRevitVersion Condition="'$(MainRevitVersion)' == ''">2026</MainRevitVersion>
+    <LangVersion>12</LangVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../GlobalUsings.cs" Link="GlobalUsings.cs" />
+    <ProjectReference Include="../../CreateCeilingProfiles.csproj" AdditionalProperties="Version=$(Version);MainRevitVersion=$(MainRevitVersion)" />
+  </ItemGroup>
+</Project>

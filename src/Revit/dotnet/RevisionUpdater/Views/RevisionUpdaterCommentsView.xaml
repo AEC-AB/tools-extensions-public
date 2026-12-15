@@ -1,0 +1,116 @@
+﻿<Window x:Class="RevisionUpdater.Views.RevisionUpdaterCommentsView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:RevisionUpdater.Views"
+        xmlns:viewmodels="clr-namespace:RevisionUpdater.ViewModels"
+        xmlns:mvvm="clr-namespace:RevisionUpdater.MVVM"
+        mc:Ignorable="d"
+        Title="Revision of locked elements"
+        SizeToContent="WidthAndHeight"
+        MaxWidth="500"
+        MinWidth="500"
+        Width="500"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Loaded="Window_Loaded"
+        d:DataContext="{d:DesignInstance viewmodels:RevisionUpdaterCommentsViewModel}">
+    <Window.Resources>
+
+        <ControlTemplate x:Key="ErrorTemplate">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Bottom" Foreground="Red" FontStyle="Italic" FontSize="10"
+                        Text="{Binding ElementName=placeholder, Path=AdornedElement.(Validation.Errors)[0].ErrorContent}" />
+                <AdornedElementPlaceholder x:Name="placeholder" />
+            </DockPanel>
+        </ControlTemplate>
+
+        <mvvm:EmptyValueToVisibilityConverter x:Key="EmptyValueToVisibilityConverter" />
+
+    </Window.Resources>
+
+    <Grid Margin="5">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Margin="5" Text="{Binding Message}" FontSize="14"  FontWeight="Bold" TextWrapping="Wrap" />
+
+        <TextBlock Grid.Row="1" Margin="5" FontStyle="Italic" TextTrimming="CharacterEllipsis"
+                   Visibility="{Binding HelpUrl, Converter={StaticResource EmptyValueToVisibilityConverter}}">
+            <Run Text="Need more information?" />
+            <Hyperlink NavigateUri="{Binding HelpUrl}"
+                       Command="{Binding NagigateToHelpCommand}">
+                <Hyperlink.ToolTip>
+                    <TextBlock MaxWidth="500" TextWrapping="Wrap" >
+                        <Run Text="This guide outlines the revision steps unique to this project, ensuring all changes are tracked and managed according to project-specific requirements" />
+                        <LineBreak />
+                        <LineBreak />
+                        <Run Text="Link:" FontWeight="Bold" />
+                        <LineBreak />
+                        <Run Text="{Binding HelpUrl}" />
+                    </TextBlock>
+                </Hyperlink.ToolTip>
+                Click here to read more about the revision process
+            </Hyperlink>
+        </TextBlock>
+
+        <TextBox x:Name="ReasonText" Grid.Row="2" Margin="5,10" FontSize="13" TextWrapping="Wrap" Width="460"
+                 HorizontalAlignment="Center"
+                 Validation.ErrorTemplate="{StaticResource ErrorTemplate}"
+                 mvvm:SelectTextOnFocus.Active="True"
+                 Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
+                 VerticalAlignment="Center" Padding="3">
+            <TextBox.ToolTip>
+                <TextBlock>
+                Enter a detailed revision comment here.
+                <LineBreak />
+                Specify what was changed in the model (e.g., dimensions, materials, or layout) and the reason for the change.
+                <LineBreak />
+                Clear comment ensure accurate project tracking and coordination.
+                </TextBlock>
+            </TextBox.ToolTip>
+        </TextBox>
+
+        <Grid Grid.Row="3" Margin="5">
+            <TextBlock>
+                <Run Text="Changed elements:" />
+                <Run Text="{Binding RequiredItemsCount, Mode=OneWay}" FontWeight="Bold" />
+                <Run Text="required," />
+                <Run Text="{Binding OptionalItemsCount, Mode=OneWay}" FontWeight="Bold" />
+                <Run Text="optional" />
+                <Hyperlink Command="{Binding ShowElementDetilasCommand}">
+                    <Run Text="Review elements" />
+                </Hyperlink>
+            </TextBlock>
+        </Grid>
+
+        <Grid Grid.Row="5" Margin="5">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Text="{Binding CountDown, StringFormat='Auto close: {0}'}" FontStyle="Italic" VerticalAlignment="Center"
+                       Visibility="{Binding CountDown, Converter={StaticResource EmptyValueToVisibilityConverter}}" />
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <Button  Content="Snooze" Padding="30,2" Margin="5,0,0,0" IsCancel="True"
+                         ToolTip="Close the dialog and snooze the reminder for 5 minutes"
+                    Command="{Binding SnoozeCommand}"/>
+
+                <Button Content="OK" IsDefault="True" Padding="30,2" Margin="5,0,0,0"
+                    Command="{Binding OkCommand}"/>
+            </StackPanel>
+
+        </Grid>
+
+    </Grid>
+</Window>

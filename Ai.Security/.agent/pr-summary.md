@@ -1,10 +1,10 @@
-# Pull request summary - Incremental (run 20261214-181105)
+# Pull request summary - Incremental (run 20261217-202619)
 
 Overwritten by the agent on every run. Plain Markdown, under 3500 characters, no `#` followed by digits, no secret values.
 
 ## Run scope and headline
 
-Run 20261214-181105 -- incremental, sweep complete after sessions 1-3. All 12 existing findings confirmed valid against commits 459b69c and ede81b9. Two commits reviewed (build script refactor, branding rename): no security impact. Backlog empty. Sweep complete: all five extension families (AutoCAD, Revit, Tekla, Navisworks, Assistant) reviewed across injection, path traversal, credentials, personal data, logging, config, dependencies, CI/CD, and runtime categories.
+Run 20261217-202619 -- incremental re-verification. All 12 existing findings confirmed valid against commits cf4ec53, f330cea, 42c7897. Thirty-two documentation-only files changed (docs/dotnet/*.md, .gitattributes, docs/README.md): no source code modified. No new findings, no status changes. Backlog empty.
 
 ## New findings
 
@@ -12,11 +12,11 @@ None.
 
 ## Status changes
 
-SEC-012 last_verified updated to 20261214-181105 (evidence unchanged: DaluxUser model has no callers, no data exposure paths). Personal data backlog row moved to Reviewed.
+All 12 findings last_verified updated to 20261217-202619 (evidence unchanged). No status changes.
 
 ## Reviewer attention
 
-None. All changed files are build-time logic, interface renames, documentation, or cosmetic changes.
+None. All changed files are documentation (developer-facing guides, cookbook, reference docs), line-ending normalization, or a branding cosmetic change in AssistantDemoExtension README.md. No source code was modified.
 
 ## Not yet covered
 

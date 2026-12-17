@@ -2,6 +2,16 @@
 
 Newest first, ten most recent runs only (the runner trims older entries; git history and the pull requests are the full record). Header written by the runner, completed by the agent.
 
+## Run 20261217-202619 - incremental
+
+- Date: 2026-12-17T20:26Z
+- Model: openai/spark-qwen3-35b
+- Branch: security/ai-security
+- Source tools-extensions-public @ cf4ec53
+- Items created: none (no new findings)
+- Items updated: Findings.md (12 last_verified updates), findings.json (12 entries updated), coverage.md (Reviewed entry for cf4ec53, commit row added), Summary.md (changes section), pr-summary.md, run-log.md (this entry)
+- Notes: Incremental run. context/changes.md shows three commits: cf4ec53 (Merge PR #61), f330cea (4658b6b cherry-pick: publish released extension docs from the tools package), 42c7897 (publish extension docs 26.12.0). Total 32 files changed — all documentation (docs/dotnet/*.md: AGENT, APP_EXTENSION_DEVELOPER_GUIDE, ARGS_DEVELOPER_GUIDE, ASSISTANT_MCP, COOKBOOK, EXTENSION_TEMPLATES, PLATFORM_GUIDES for Revit/Tekla/AutoCAD/Navisworks/Assistant/Python, QUICK_START, REFERENCE, WRITING_EXTENSION_README_HELP_FILES, python/*), .gitattributes (LF line ending normalization), docs/README.md (published notice and navigation). No source code (.cs, .csproj, .config) files modified. All 12 existing Open findings re-verified against commit cf4ec53 — evidence unchanged, no source code modified, no new attack surfaces. No new findings in documentation files (purely developer-facing guides with example URLs like api.example.com, no real credentials or secrets). AssistantDemoExtension README.md: branding "Assistant by AEC" → "Assistant" cosmetic change only. Backlog empty. Sweep complete.
+
 ## Run 20261214-181105 - incremental
 
 - Date: 2026-12-14T18:11Z

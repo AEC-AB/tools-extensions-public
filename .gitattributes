@@ -1,0 +1,2 @@
+# Keep generated documentation byte-for-byte consistent with the NuGet package.
+docs/dotnet/** text eol=lf

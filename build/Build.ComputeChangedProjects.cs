@@ -54,8 +54,8 @@ partial class Build : NukeBuild
         }
         else
         {
-            // A pull request checkout has only the remote-tracking branch, so resolve 'main' as 'origin/main' first.
-            // The local branch is only a fallback, so a stale local branch on a developer machine does not win.
+            // On CI (fetch-depth 2) only the merge-commit path above is used; this branch lookup serves local runs.
+            // Resolve 'main' as 'origin/main' first, so a stale local branch on a developer machine does not win.
             var otherBranch = PullRequestBaseBranch.StartsWith("origin/", StringComparison.Ordinal)
                 ? repo.Branches[PullRequestBaseBranch]
                 : repo.Branches[$"origin/{PullRequestBaseBranch}"] ?? repo.Branches[PullRequestBaseBranch];
@@ -99,8 +99,8 @@ partial class Build : NukeBuild
         // MSBuild and NuGet pick these files up from a project's folder and its parents,
         // so a change affects every project under the file's folder (all projects when it is at the repository root).
         var changedBuildInputScopes = changedFiles
-            .Where(path => Path.GetFileName(path).ToLowerInvariant() is "nuget.config" or "global.json"
-                or "directory.build.props" or "directory.build.targets" or "directory.packages.props")
+            .Where(path => Path.GetFileName(path).ToLowerInvariant() is "nuget.config" or "global.json" or ".editorconfig" or ".globalconfig"
+                or "directory.build.props" or "directory.build.targets" or "directory.build.rsp" or "directory.packages.props")
             .Select(path => NormalizePath(Path.Combine(repositoryRoot, Path.GetDirectoryName(path)!)).TrimEnd('/') + "/")
             .ToList();
 
@@ -137,6 +137,16 @@ partial class Build : NukeBuild
             {
                 projectsToBuild.Add(projectPath);
             }
+        }
+
+        // References are not followed: if an unselected project references a selected one, build everything.
+        var referencingProject = projects.Except(projectsToBuild, StringComparer.OrdinalIgnoreCase).FirstOrDefault(project =>
+            LoadProject(project).GetItems("ProjectReference")
+                .Any(reference => projectsToBuild.Contains(NormalizePath(reference.GetMetadataValue("FullPath")), StringComparer.OrdinalIgnoreCase)));
+        if (referencingProject != null)
+        {
+            BuildAllProjects($"'{referencingProject}' references a changed project.");
+            return;
         }
 
         _projectsToBuild.AddRange(projectsToBuild

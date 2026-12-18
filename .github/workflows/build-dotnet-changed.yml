@@ -35,14 +35,6 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Cache NuGet packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/nuget.config', '**/Directory.Build.props', '**/Directory.Build.targets', '**/Directory.Packages.props', 'global.json') }}
-          restore-keys: |
-            nuget-${{ runner.os }}-
-
       - name: Build
         run: |
           dotnet run --project build/ExtensionBuilder.csproj

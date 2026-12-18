@@ -18,6 +18,10 @@
 |---|---|---|---|
 | tools-extensions-public | main | 04821c0 | 20261114-121630 |
 
+| Repo | Branch | Commit | Run |
+|---|---|---|---|
+| tools-extensions-public | main | b26816c | 20261218-192143 |
+
 ## Repo map
 
 | Repo | Path | What it is | Entry points, config, pipelines |
@@ -73,6 +77,9 @@
 | Incremental review | Commits cf4ec53, f330cea, 42c7897: publish extension docs 26.12.0 | 20261217-202619 | 32 files changed — all documentation (docs/dotnet/*.md: AGENT, APP_EXTENSION_DEVELOPER_GUIDE, ARGS_DEVELOPER_GUIDE, ASSISTANT_MCP, COOKBOOK, EXTENSION_TEMPLATES, PLATFORM_GUIDES/*, QUICK_START, REFERENCE, WRITING_EXTENSION_README_HELP_FILES, python/*), .gitattributes (LF normalization), and docs/README.md (published notice + navigation). No source code (.cs, .csproj, .config) modified. All 12 existing findings re-verified against commit cf4ec53 — evidence unchanged. No new findings in documentation (purely developer-facing guides; example URLs use api.example.com, no real credentials or secrets in docs). AssistantDemoExtension README.md: branding "Assistant by AEC" → "Assistant" cosmetic change. No new backlog items. |
 | Incremental review | Commit 459b69c changes: build ComputeChangedProjects, autofill Get→GetAsync, branding rename | 20261214-181105 | Build script: Added PR merge commit handling, build-wide change detection, Directory.Build.targets support - all build-time logic, no user input, no secret handling. Autofill collectors: interface method Get renamed to GetAsync to match updated IAsyncAutoFillCollector, removed unused import. README.md: branding "Assistant by AEC" → "Assistant" only. Logo: SVG removed, PNG added. No security issues introduced. No existing findings affected. All existing Open findings remain valid. |
 | Personal data | Who can read, export or log it | 20261214-181105 | Re-verified SEC-012: DaluxUser model has Email, FirstName, LastName; GetProjectUsersAsync defined but not called from anywhere (grep confirmed zero callers). No export, mail, log, or web API routes expose this data. CLI extension only. Commits 459b69c and ede81b9 touched only build scripts, method renames, and branding — no code path modified. Finding remains valid. |
+
+| Incremental review | Commit b26816c: Add SECURITY.md with how to report security problems | 20261218-192143 | SECURITY.md added (9 lines, 1 file changed). Policy: report security issues by email to support@aec.se, not in public issues. Standard security contact file. No code, no secrets, no vulnerability. No existing findings (SEC-001 through SEC-012) reference SECURITY.md. No new findings. |
+| Incremental review | Commit b26816c: security facts re-verification | 20261218-192143 | SECURITY.md is documentation-only. No source code (.cs, .csproj, .config) modified. All 12 existing Open findings confirmed still valid — no evidence changed in changed files. No new attack surfaces. |
 
 ## Backlog
 

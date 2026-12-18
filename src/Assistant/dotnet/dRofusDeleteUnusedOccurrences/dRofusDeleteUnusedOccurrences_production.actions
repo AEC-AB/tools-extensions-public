@@ -1,0 +1,91 @@
+{
+  "Version": 4,
+  "ActionConfigs": [
+    {
+      "Id": "773f54b9-94ec-40be-8820-b4fd4a4267bb",
+      "IsChecked": true,
+      "Name": "dRofus slett og akriver forekomster",
+      "Tasks": [
+        {
+          "TaskTypeId": "21160144-4eb3-43dd-8200-1ce7ae58e221",
+          "Input": {
+            "OccurenceIdParameter": "drofus_occurrence_id"
+          },
+          "Output": null,
+          "BrowserMode": 0,
+          "UseNugetBrowser": true,
+          "Package": {
+            "Name": "dRofusGetOccurenceIds",
+            "Version": "0.0.1",
+            "View": "Local",
+            "Title": "dRofusGetOccurenceIds"
+          },
+          "AssemblyPath": null,
+          "Develop": null,
+          "Id": "2e5214e4-1847-47e5-bb12-3c68d0cf61b9",
+          "Disabled": false,
+          "GeneratedName": "dRofusGetOccurenceIds",
+          "UserDefinedName": "Hent dRofus Ider fra modell",
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        },
+        {
+          "TaskTypeId": "983c11f4-e493-4ec6-97a3-999bfbba0ba0",
+          "Input": {
+            "DRofusServer": "https://api-no.drofus.com",
+            "Database": "fornebubanen",
+            "ProjectId": "09",
+            "StatusField": "occurrence_classification_156_classification_entry_id_code",
+            "ModelNameField": "occurrence_data_17_11_11_10",
+            "LockedStatuses": "[\"F3\",\"F4\",\"F5\"]",
+            "WaitStatus": "F2",
+            "ArchiveStatus": "F6",
+            "ActionType": "DryRun",
+            "ReportPath": ""
+          },
+          "Output": null,
+          "BrowserMode": 0,
+          "UseNugetBrowser": true,
+          "Package": {
+            "Name": "dRofusDeleteUnusedOccurrences",
+            "Version": "0.0.7",
+            "View": "Local",
+            "Title": "dRofus Delete Unused Occurrences"
+          },
+          "AssemblyPath": null,
+          "Develop": null,
+          "Id": "adc46977-3718-43bd-bf4e-baf79e36e260",
+          "Disabled": false,
+          "GeneratedName": "dRofus Delete Unused Occurrences",
+          "UserDefinedName": "Valider mot dRofus og slett, arkiver forekomster",
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        }
+      ],
+      "GroupId": "67a6f2d9-d48e-41f6-9256-cdab7b47343a",
+      "Variables": [],
+      "Retires": 0
+    }
+  ],
+  "SchedulingConfig": {
+    "Schedules": []
+  },
+  "ActionGroups": [
+    {
+      "Id": "67a6f2d9-d48e-41f6-9256-cdab7b47343a",
+      "Name": "Action group",
+      "Variables": []
+    }
+  ],
+  "Variables": [],
+  "Settings": {
+    "LogActionRuns": false
+  },
+  "RequiredLogins": [
+    "Assistant Web API"
+  ]
+}

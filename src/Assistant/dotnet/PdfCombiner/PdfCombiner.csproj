@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ExtensionId>PdfCombiner</ExtensionId>
+    <Authors>AEC</Authors>
+    <Version>0.1.2</Version>
+    <Title>PDF Combiner</Title>
+    <Description>Merges multiple PDF files from a folder into a single PDF document with wildcard pattern support</Description>
+    <PackageTags>AssistantExtension;Assistant;Extension</PackageTags>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageIconUrl></PackageIconUrl>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="Icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PdfSharp" Version="6.1.1" />
+  </ItemGroup>
+  <PropertyGroup>
+    <AssemblyName>$(ExtensionId).$(Version)</AssemblyName>
+  </PropertyGroup>
+
+</Project>

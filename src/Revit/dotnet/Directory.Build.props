@@ -25,6 +25,8 @@
     <MainRevitVersion Condition="$(Configuration.Contains('2025'))">2025</MainRevitVersion>
     <MainRevitVersion Condition="$(Configuration.Contains('2026'))">2026</MainRevitVersion>
 
+    <MainRevitVersion Condition="$(Configuration.Contains('2027'))">2027</MainRevitVersion>
+
     <!-- treat plain Debug/Release as latest by default -->
     <MainRevitVersion Condition="'$(MainRevitVersion)'=='' and '$(Configuration)'=='Debug'">2026</MainRevitVersion>
     <MainRevitVersion Condition="'$(MainRevitVersion)'=='' and '$(Configuration)'=='Release'">2026</MainRevitVersion>
@@ -93,6 +95,13 @@
         <TargetFramework>net8.0-windows</TargetFramework>
         <RevitVersion>2026.0.0</RevitVersion>
         <DefineConstants>R2026;R2019_OR_GREATER;R2020_OR_GREATER;R2021_OR_GREATER;R2022_OR_GREATER;R2023_OR_GREATER;R2024_OR_GREATER;R2025_OR_GREATER;R2026_OR_GREATER;R2026_OR_LESS</DefineConstants>
+      </PropertyGroup>
+    </When>
+    <When Condition="'$(MainRevitVersion)' == '2027'">
+      <PropertyGroup>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <RevitVersion>2027.0.0</RevitVersion>
+        <DefineConstants>R2027;R2019_OR_GREATER;R2020_OR_GREATER;R2021_OR_GREATER;R2022_OR_GREATER;R2023_OR_GREATER;R2024_OR_GREATER;R2025_OR_GREATER;R2026_OR_GREATER;R2027_OR_GREATER;R2027_OR_LESS</DefineConstants>
       </PropertyGroup>
     </When>
   </Choose>

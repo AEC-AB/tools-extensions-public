@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ExtensionId>LinkAdder</ExtensionId>
+    <Authors>COWI Tools</Authors>
+    <Version>0.0.6</Version>
+    <Title>Add links</Title>
+    <Description>Add a link to your model. Supports both local files and BIM 360 / ACC</Description>
+    <PackageTags>Revit;Assistant;Extension;Link</PackageTags>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageIconUrl></PackageIconUrl>
+  </PropertyGroup>
+
+
+  <PropertyGroup>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="Icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ExtensionId>SetActiveSite</ExtensionId>
+    <Authors>COWI Tools</Authors>
+    <Version>1.0.0</Version>
+    <Title>SetActiveSite</Title>
+    <Description>Changes the current site in the model</Description>
+    <PackageTags>Revit;Assistant;Extension</PackageTags>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageIconUrl></PackageIconUrl>
+    <!--
+    Adjust MainRevitVersion to get IntelliSense for the correct version do a
+    dotnet restore to restore the correct nuget packages for the selected Revit version.
+    -->
+    <MainRevitVersion Condition="'$(Configuration)' == 'Debug'">2024</MainRevitVersion>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+
+
+  <ItemGroup>
+    <None Include="Icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+</Project>

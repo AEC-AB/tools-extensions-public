@@ -1,0 +1,47 @@
+<Solution>
+  <Configurations>
+    <Configuration Name="Debug|Any CPU" />
+    <Configuration Name="Debug|x64" />
+    <Configuration Name="Debug|x86" />
+    <Configuration Name="Debug 2019|Any CPU" />
+    <Configuration Name="Debug 2020|Any CPU" />
+    <Configuration Name="Debug 2021|Any CPU" />
+    <Configuration Name="Debug 2022|Any CPU" />
+    <Configuration Name="Debug 2023|Any CPU" />
+    <Configuration Name="Debug 2024|Any CPU" />
+    <Configuration Name="Debug 2025|Any CPU" />
+    <Configuration Name="Debug 2026|Any CPU" />
+    <Configuration Name="Release|Any CPU" />
+    <Configuration Name="Release|x64" />
+    <Configuration Name="Release|x86" />
+    <Configuration Name="Release 2019|Any CPU" />
+    <Configuration Name="Release 2020|Any CPU" />
+    <Configuration Name="Release 2021|Any CPU" />
+    <Configuration Name="Release 2022|Any CPU" />
+    <Configuration Name="Release 2023|Any CPU" />
+    <Configuration Name="Release 2024|Any CPU" />
+    <Configuration Name="Release 2025|Any CPU" />
+    <Configuration Name="Release 2026|Any CPU" />
+    <BuildType Name="Debug" />
+    <BuildType Name="Debug 2019" />
+    <BuildType Name="Debug 2020" />
+    <BuildType Name="Debug 2021" />
+    <BuildType Name="Debug 2022" />
+    <BuildType Name="Debug 2023" />
+    <BuildType Name="Debug 2024" />
+    <BuildType Name="Debug 2025" />
+    <BuildType Name="Debug 2026" />
+    <BuildType Name="Release 2019" />
+    <BuildType Name="Release 2020" />
+    <BuildType Name="Release 2021" />
+    <BuildType Name="Release 2022" />
+    <BuildType Name="Release 2023" />
+    <BuildType Name="Release 2024" />
+    <BuildType Name="Release 2025" />
+    <BuildType Name="Release 2026" />
+  </Configurations>
+  <Project Path="dRofusSystemsOnComponent.csproj" />
+  <Properties>
+    <Property Name="HideSolutionNode" Value="true" />
+  </Properties>
+</Solution>

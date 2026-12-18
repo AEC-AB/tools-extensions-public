@@ -1,0 +1,115 @@
+{
+  "Version": 4,
+  "ActionConfigs": [
+    {
+      "Id": "773f54b9-94ec-40be-8820-b4fd4a4267bb",
+      "IsChecked": true,
+      "Name": "Action",
+      "Tasks": [
+        {
+          "TaskTypeId": "092aec04-4d64-4c08-9c2c-c6719824ccaf",
+          "Variables": [
+            {
+              "Key": "modelName",
+              "Value": "U_F_BAS_FBU_RIE_XXX"
+            },
+            {
+              "Key": "elementIds",
+              "Value": "[26402,26403,26404,26408]"
+            },
+            {
+              "Key": "drofus.database",
+              "Value": "fornebubanen"
+            },
+            {
+              "Key": "drofus.project",
+              "Value": "09"
+            },
+            {
+              "Key": "drofus.server",
+              "Value": "db2.nosyko.no"
+            }
+          ],
+          "Id": "7b48540d-55f7-4f75-b59f-e0401285c33f",
+          "Disabled": false,
+          "GeneratedName": "Set variables",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        },
+        {
+          "TaskTypeId": "21160144-4eb3-43dd-8200-1ce7ae58e221",
+          "Input": {
+            "OccurenceIdParameter": "drofus_occurrence_id"
+          },
+          "Output": null,
+          "BrowserMode": 2,
+          "UseNugetBrowser": false,
+          "Package": null,
+          "AssemblyPath": null,
+          "Develop": {
+            "ProjectPath": "%USERPROFILE%\\source\\repos\\cowitools\\extensions\\dotnet\\revit\\dRofusGetOccurenceIds\\dRofusGetOccurenceIds.csproj"
+          },
+          "Id": "2e5214e4-1847-47e5-bb12-3c68d0cf61b9",
+          "Disabled": true,
+          "GeneratedName": "dRofusGetOccurenceIds",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        },
+        {
+          "TaskTypeId": "983c11f4-e493-4ec6-97a3-999bfbba0ba0",
+          "Input": {
+            "DRofusServer": "db2.nosyko.no",
+            "Database": "fornebubanen-20240125",
+            "ProjectId": "09",
+            "StatusField": "occurrence_classification_156_classification_entry_id_code",
+            "ModelNameField": "occurrence_data_17_11_11_10",
+            "LockedStatuses": "[\"F3\",\"F4\",\"F5\"]",
+            "WaitStatus": "F2",
+            "ArchiveStatus": "F6",
+            "ActionType": "DryRun"
+          },
+          "Output": null,
+          "BrowserMode": 2,
+          "UseNugetBrowser": false,
+          "Package": null,
+          "AssemblyPath": null,
+          "Develop": {
+            "ProjectPath": "%USERPROFILE%\\source\\repos\\cowitools\\extensions\\dotnet\\assistant\\dRofusDeleteUnusedOccurences\\src\\dRofusDeleteUnusedOccurrences\\dRofusDeleteUnusedOccurrences.csproj"
+          },
+          "Id": "adc46977-3718-43bd-bf4e-baf79e36e260",
+          "Disabled": false,
+          "GeneratedName": "dRofusDeleteUnusedOccurrences",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        }
+      ],
+      "GroupId": "67a6f2d9-d48e-41f6-9256-cdab7b47343a",
+      "Variables": [],
+      "Retires": 0
+    }
+  ],
+  "SchedulingConfig": {
+    "Schedules": []
+  },
+  "ActionGroups": [
+    {
+      "Id": "67a6f2d9-d48e-41f6-9256-cdab7b47343a",
+      "Name": "Action group",
+      "Variables": []
+    }
+  ],
+  "Variables": [],
+  "Settings": {
+    "LogActionRuns": false
+  },
+  "RequiredLogins": []
+}

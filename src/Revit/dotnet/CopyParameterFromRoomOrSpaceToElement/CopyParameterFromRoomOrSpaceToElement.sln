@@ -1,0 +1,69 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CopyParameterFromRoomOrSpaceToElement", "CopyParameterFromRoomOrSpaceToElement.csproj", "{A335B42C-EAA2-AC91-E033-AD01AA83FABC}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Debug 2019|Any CPU = Debug 2019|Any CPU
+		Debug 2020|Any CPU = Debug 2020|Any CPU
+		Debug 2021|Any CPU = Debug 2021|Any CPU
+		Debug 2022|Any CPU = Debug 2022|Any CPU
+		Debug 2023|Any CPU = Debug 2023|Any CPU
+		Debug 2024|Any CPU = Debug 2024|Any CPU
+		Debug 2025|Any CPU = Debug 2025|Any CPU
+		Debug 2026|Any CPU = Debug 2026|Any CPU
+		Release 2019|Any CPU = Release 2019|Any CPU
+		Release 2020|Any CPU = Release 2020|Any CPU
+		Release 2021|Any CPU = Release 2021|Any CPU
+		Release 2022|Any CPU = Release 2022|Any CPU
+		Release 2023|Any CPU = Release 2023|Any CPU
+		Release 2024|Any CPU = Release 2024|Any CPU
+		Release 2025|Any CPU = Release 2025|Any CPU
+		Release 2026|Any CPU = Release 2026|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2019|Any CPU.ActiveCfg = Debug 2019|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2019|Any CPU.Build.0 = Debug 2019|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2020|Any CPU.ActiveCfg = Debug 2020|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2020|Any CPU.Build.0 = Debug 2020|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2021|Any CPU.ActiveCfg = Debug 2021|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2021|Any CPU.Build.0 = Debug 2021|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2022|Any CPU.ActiveCfg = Debug 2022|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2022|Any CPU.Build.0 = Debug 2022|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2023|Any CPU.ActiveCfg = Debug 2023|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2023|Any CPU.Build.0 = Debug 2023|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2024|Any CPU.ActiveCfg = Debug 2024|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2024|Any CPU.Build.0 = Debug 2024|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2025|Any CPU.ActiveCfg = Debug 2025|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2025|Any CPU.Build.0 = Debug 2025|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2026|Any CPU.ActiveCfg = Debug 2026|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Debug 2026|Any CPU.Build.0 = Debug 2026|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2019|Any CPU.ActiveCfg = Release 2019|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2019|Any CPU.Build.0 = Release 2019|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2020|Any CPU.ActiveCfg = Release 2020|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2020|Any CPU.Build.0 = Release 2020|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2021|Any CPU.ActiveCfg = Release 2021|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2021|Any CPU.Build.0 = Release 2021|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2022|Any CPU.ActiveCfg = Release 2022|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2022|Any CPU.Build.0 = Release 2022|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2023|Any CPU.ActiveCfg = Release 2023|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2023|Any CPU.Build.0 = Release 2023|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2024|Any CPU.ActiveCfg = Release 2024|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2024|Any CPU.Build.0 = Release 2024|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2025|Any CPU.ActiveCfg = Release 2025|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2025|Any CPU.Build.0 = Release 2025|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2026|Any CPU.ActiveCfg = Release 2026|Any CPU
+		{A335B42C-EAA2-AC91-E033-AD01AA83FABC}.Release 2026|Any CPU.Build.0 = Release 2026|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {5F05F22A-3173-451C-BC7B-F2E6EB7E428C}
+	EndGlobalSection
+EndGlobal

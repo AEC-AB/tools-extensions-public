@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ExtensionId>CopyParametersFromLinkedMassToElements</ExtensionId>
+    <Authors>COWI Tools</Authors>
+    <Version>0.1.1</Version>
+    <Title>Copy Parameters From LinkedMass To Elements</Title>
+    <Description>Automatically copies parameter values from mass elements in a linked Revit model to elements in the host model that spatially intersect with those masses. Useful for transferring zone data, design options, or other spatial information from conceptual massing to building elements.</Description>
+    <PackageTags>Revit;Assistant;Extension</PackageTags>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageIconUrl></PackageIconUrl>
+    <!--
+    Adjust MainRevitVersion to get IntelliSense for the correct version do a
+    dotnet restore to restore the correct nuget packages for the selected Revit version.
+    -->
+    <MainRevitVersion Condition="'$(Configuration)' == 'Debug'">2024</MainRevitVersion>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+
+
+  <ItemGroup>
+    <Content Include=".vscode\settings.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Macro.Revit.$(MainRevitVersion)" Version="*" />
+  </ItemGroup>
+
+</Project>

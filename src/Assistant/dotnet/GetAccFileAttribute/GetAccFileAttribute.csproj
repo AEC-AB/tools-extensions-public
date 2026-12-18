@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ExtensionId>GetAccFileAttribute</ExtensionId>
+    <Authors>COWI Tools</Authors>
+    <Version>0.0.3</Version>
+    <Title>Get ACC File Attribute</Title>
+    <Description>Fetches a named attribute from an Autodesk Construction Cloud (ACC/BIM 360) file version, supporting both standard and custom attributes. Useful for automation, reporting, and integrations.</Description>
+    <PackageTags>AssistantExtension;Assistant;Extension;Autodesk;BIM360;ACC;FileAttribute</PackageTags>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageIconUrl></PackageIconUrl>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="Icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+</Project>

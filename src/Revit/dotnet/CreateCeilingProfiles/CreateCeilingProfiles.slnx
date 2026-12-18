@@ -1,0 +1,23 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <BuildType Name="Debug 2020" />
+    <BuildType Name="Release 2020" />
+    <BuildType Name="Debug 2021" />
+    <BuildType Name="Release 2021" />
+    <BuildType Name="Debug 2022" />
+    <BuildType Name="Release 2022" />
+    <BuildType Name="Debug 2023" />
+    <BuildType Name="Release 2023" />
+    <BuildType Name="Debug 2024" />
+    <BuildType Name="Release 2024" />
+    <BuildType Name="Debug 2025" />
+    <BuildType Name="Release 2025" />
+    <BuildType Name="Debug 2026" />
+    <BuildType Name="Release 2026" />
+    <BuildType Name="Debug 2027" />
+    <BuildType Name="Release 2027" />
+  </Configurations>
+  <Project Path="CreateCeilingProfiles.csproj" />
+</Solution>

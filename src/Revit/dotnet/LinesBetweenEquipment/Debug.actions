@@ -1,0 +1,106 @@
+{
+  "Version": 4,
+  "ActionConfigs": [
+    {
+      "Id": "75db043b-1dcb-484b-916b-9e0c3ad499eb",
+      "IsChecked": false,
+      "Name": "Open model",
+      "Tasks": [
+        {
+          "TaskTypeId": "02b00c3f-aeb5-4de3-b933-9dbcae679272",
+          "Version": "R2021",
+          "Id": "4e54a16e-dd2f-4d19-b3d2-0449eaea98b2",
+          "Disabled": false,
+          "GeneratedName": "Start Revit R2021",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        },
+        {
+          "TaskTypeId": "13d5957a-5400-453a-aeff-b1f65ab5a221",
+          "DocumentPath": "",
+          "Worksets": [
+            {
+              "Id": 0,
+              "Name": "0"
+            }
+          ],
+          "GetWorksetsFromVariable": false,
+          "WorksetsVariable": "",
+          "DetachFromCentral": "True",
+          "DiscardWorksets": "False",
+          "Audit": "False",
+          "EnsureLinksLoaded": "True",
+          "MinDiskSpace": 5,
+          "OpenFromC4R": true,
+          "ProjectGuid": "7d65582b-33bd-4da4-a622-ce2d286a2c59",
+          "ModelGuid": "f1c00398-9d4b-4b5a-b925-09dd27938411",
+          "WorksetConfigurationOption": "CloseAllWorksets",
+          "Id": "7bacfbcf-7a04-44f6-9687-b7439a370da1",
+          "Disabled": false,
+          "GeneratedName": "Open BIM 360 model",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        }
+      ],
+      "GroupId": "f63e5db9-8d7b-45a6-b98f-5cedbc433543",
+      "Variables": [],
+      "Retires": 0
+    },
+    {
+      "Id": "05df928b-3788-4a6a-b5af-4025cc7785d5",
+      "IsChecked": true,
+      "Name": "Run macro",
+      "Tasks": [
+        {
+          "TaskTypeId": "21160144-4eb3-43dd-8200-1ce7ae58e221",
+          "AssemblyPath": "C:\\Users\\frte\\source\\repos\\Macros\\LinesBetweenEquipment\\bin\\Debug\\netstandard2.0\\publish\\LinesBetweenEquipment.dll",
+          "FormData": {
+            "DeleteExistingLines": "True",
+            "UseActiveView": "True",
+            "View": "3f0819e4-28b7-401f-bc4d-16d7cadd24e9-0068dbe9",
+            "SourceCollector": "{\"Id\":\"40a9d8f8-4666-4c5b-8a08-5c58a34223e8\",\"Categories\":[\"-2001160\"],\"Documents\":[\"1200-0-00-V-310-NA-001_detached\"],\"FilterSet\":{\"Id\":\"697eb247-1642-4292-a11a-2468bbd42c61\",\"OperatorType\":0,\"FilterSets\":[],\"FilterRules\":[{\"Id\":\"353f1bdd-3fda-47e7-9512-bed8f66b5f39\",\"ParameterId\":\"-1002001\",\"CompareType\":3,\"Value\":{\"Value\":\"OR Forde\",\"ValueString\":\"\"}}]}}",
+            "DestinationCollector": "{\"Id\":\"7ba6fa78-534c-4cbf-a93a-308a8c008765\",\"Categories\":[\"-2001160\"],\"Documents\":[\"1200-0-00-V-310-NA-001_detached\"],\"FilterSet\":{\"Id\":\"8a5ecccf-f194-4c4c-8230-0a198ed29064\",\"OperatorType\":0,\"FilterSets\":[],\"FilterRules\":[{\"Id\":\"edca11d2-40a1-4cdc-a9a0-9f48cb62533d\",\"ParameterId\":\"-1002001\",\"CompareType\":0,\"Value\":{\"Value\":\"Håndvask b500-d380\",\"ValueString\":\"\"}}]}}",
+            "LineStyle": "2d79529f-ed0b-40c6-9759-4eeedd6892e7-00000277",
+            "SourceParameterName": "cdcfef8a-2820-11ec-8144-030f4428fb73",
+            "DestinationParameterName": "c1220199-3ba3-4973-9e48-1e7b6fb2b3f1"
+          },
+          "Output": null,
+          "UseNugetBrowser": false,
+          "Nuget": null,
+          "Id": "2fa55c9d-64b9-4a06-9efb-3e67c1de0497",
+          "Disabled": false,
+          "GeneratedName": "Run LinesBetweenEquipment.dll",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "TreatErrorsAsWarnings": false,
+          "Timeout": null,
+          "Logins": []
+        }
+      ],
+      "GroupId": "f63e5db9-8d7b-45a6-b98f-5cedbc433543",
+      "Variables": [],
+      "Retires": 0
+    }
+  ],
+  "SchedulingConfig": {
+    "Schedules": []
+  },
+  "ActionGroups": [
+    {
+      "Id": "f63e5db9-8d7b-45a6-b98f-5cedbc433543",
+      "Name": "Action group",
+      "Variables": []
+    }
+  ],
+  "Variables": [],
+  "Settings": {
+    "LogActionRuns": false
+  },
+  "RequiredLogins": []
+}

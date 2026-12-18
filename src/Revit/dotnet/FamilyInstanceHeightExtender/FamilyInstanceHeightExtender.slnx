@@ -1,0 +1,19 @@
+<Solution>
+  <Configurations>
+    <Configuration Name="Debug 2019|Any CPU" />
+    <Configuration Name="Debug 2020|Any CPU" />
+    <Configuration Name="Debug 2021|Any CPU" />
+    <Configuration Name="Debug 2022|Any CPU" />
+    <Configuration Name="Debug 2023|Any CPU" />
+    <Configuration Name="Debug 2024|Any CPU" />
+    <Configuration Name="Debug 2025|Any CPU" />
+    <Configuration Name="Release 2019|Any CPU" />
+    <Configuration Name="Release 2020|Any CPU" />
+    <Configuration Name="Release 2021|Any CPU" />
+    <Configuration Name="Release 2022|Any CPU" />
+    <Configuration Name="Release 2023|Any CPU" />
+    <Configuration Name="Release 2024|Any CPU" />
+    <Configuration Name="Release 2025|Any CPU" />
+  </Configurations>
+  <Project Path="FamilyInstanceHeightExtender.csproj" />
+</Solution>

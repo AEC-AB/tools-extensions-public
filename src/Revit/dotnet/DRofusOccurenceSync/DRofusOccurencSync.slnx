@@ -1,0 +1,27 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="..\nuget.config" />
+    <File Path=".gitignore" />
+  </Folder>
+  <Project Path="DRofusOccurenceSync.csproj">
+    <BuildType Solution="Debug 2021|*" Project="Debug 2021" />
+    <BuildType Solution="Release 2021|*" Project="Release 2021" />
+    <BuildType Solution="Debug 2022|*" Project="Debug 2022" />
+    <BuildType Solution="Release 2022|*" Project="Release 2022" />
+    <BuildType Solution="Debug 2023|*" Project="Debug 2023" />
+    <BuildType Solution="Release 2023|*" Project="Release 2023" />
+    <BuildType Solution="Debug 2024|*" Project="Debug 2024" />
+    <BuildType Solution="Release 2024|*" Project="Release 2024" />
+    <BuildType Solution="Debug 2025|*" Project="Debug 2025" />
+    <BuildType Solution="Release 2025|*" Project="Release 2025" />
+    <BuildType Solution="Debug 2026|*" Project="Debug 2026" />
+    <BuildType Solution="Release 2026|*" Project="Release 2026" />
+  </Project>
+  <Project Path="tests\DRofusOccurenceSync.Tests.csproj">
+    <BuildType Solution="Debug|*" Project="Debug 2025" />
+  </Project>
+  <Properties Name="Configuration">
+    <Property Name="SolutionGuid" Value="{211B5AA7-DA54-4076-B308-6CB62D678A00}" />
+  </Properties>
+</Solution>

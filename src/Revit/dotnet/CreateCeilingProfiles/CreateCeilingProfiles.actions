@@ -1,0 +1,95 @@
+{
+  "$type": "CW.Assistant.Contracts.Models.Actions, CW.Assistant.Contracts",
+  "Version": 4,
+  "ActionConfigs": [
+    {
+      "$type": "CW.Assistant.Contracts.Models.ActionConfig, CW.Assistant.Contracts",
+      "Id": "a5b2ff13-2696-4b82-80fb-698ca8948c8f",
+      "IsChecked": false,
+      "Name": "Create Ceiling Profiles",
+      "Tasks": [
+        {
+          "$type": "CW.Assistant.Contracts.Models.Tasks.ExternalCommandTask, CW.Assistant.Contracts",
+          "TaskTypeId": "21160144-4eb3-43dd-8200-1ce7ae58e221",
+          "Context": 1,
+          "AssemblyPath": "C:\\Users\\ktu\\source\\repos\\Macros\\CreateCeilingProfiles\\bin\\Debug\\netstandard2.0\\publish\\CreateCeilingProfiles.dll",
+          "FormData": {
+            "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.String, System.Private.CoreLib]], System.Private.CoreLib",
+            "Mode": "Preselected",
+            "Profile": "CeilingProfile: CeilingProfile",
+            "Delete": "True"
+          },
+          "Output": null,
+          "UseNugetBrowser": false,
+          "Nuget": null,
+          "Id": "460d877d-e035-4d38-b01d-b4cac24333a0",
+          "Disabled": false,
+          "GeneratedName": "Run CreateCeilingProfiles.dll",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "Timeout": null,
+          "Logins": []
+        }
+      ],
+      "GroupId": null,
+      "Variables": [],
+      "Retires": 0
+    },
+    {
+      "$type": "CW.Assistant.Contracts.Models.ActionConfig, CW.Assistant.Contracts",
+      "Id": "b062d219-6911-444e-b13f-2629c12395c0",
+      "IsChecked": true,
+      "Name": "New action",
+      "Tasks": [
+        {
+          "$type": "CW.Assistant.Contracts.Models.Tasks.ExternalCommandTask, CW.Assistant.Contracts",
+          "TaskTypeId": "21160144-4eb3-43dd-8200-1ce7ae58e221",
+          "Context": 1,
+          "AssemblyPath": "C:\\ProgramData\\COWI\\COWI Tools\\Macros\\CreateCeilingProfiles.Macro\\0.0.6\\CreateCeilingProfiles.dll",
+          "FormData": {
+            "$type": "System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib],[System.String, System.Private.CoreLib]], System.Private.CoreLib",
+            "Mode": "SelectElements",
+            "Profile": "CeilingProfile: CeilingProfile",
+            "Delete": "True"
+          },
+          "Output": null,
+          "UseNugetBrowser": true,
+          "Nuget": {
+            "$type": "CW.Assistant.Contracts.Models.Dtos.MacroNugetDto, CW.Assistant.Contracts",
+            "PackageId": "CreateCeilingProfiles.Macro",
+            "Version": "0.0.6",
+            "View": "Local",
+            "UseLatest": false
+          },
+          "Id": "03f7d943-a1fa-422c-b0f2-0ac9b2e12551",
+          "Disabled": false,
+          "GeneratedName": "Run CreateCeilingProfiles.dll",
+          "UserDefinedName": null,
+          "Condition": 0,
+          "Timeout": null,
+          "Logins": []
+        }
+      ],
+      "GroupId": null,
+      "Variables": [],
+      "Retires": 0
+    }
+  ],
+  "SchedulingConfig": {
+    "$type": "CW.Assistant.Contracts.Models.SchedulingConfig, CW.Assistant.Contracts",
+    "Schedules": []
+  },
+  "ActionGroups": [],
+  "Variables": [
+    {
+      "Key": "Assistant:DisablePopupCloser",
+      "Value": "True"
+    }
+  ],
+  "Settings": {
+    "$type": "CW.Assistant.Contracts.Models.ActionFileSettings, CW.Assistant.Contracts",
+    "LogActionRuns": false,
+    "ActionRunLogDirectory": null
+  },
+  "RequiredLogins": []
+}

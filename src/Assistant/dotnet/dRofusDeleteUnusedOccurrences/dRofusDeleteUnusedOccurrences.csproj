@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ExtensionId>dRofusDeleteUnusedOccurrences</ExtensionId>
+    <Authors>AEC AB</Authors>
+    <Version>0.0.7</Version>
+    <Title>dRofus Delete Unused Occurrences</Title>
+    <Description>Extension to identify and manage unused occurrences in dRofus. Works with dRofusGetOccurenceIds to clean up the database by deleting or archiving occurrences that exist in dRofus but not in the Revit model.</Description>
+    <PackageTags>AssistantExtension;Assistant;Extension</PackageTags>
+    <PackageIcon>Icon.png</PackageIcon>
+    <PackageIconUrl></PackageIconUrl>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+
+
+  <ItemGroup>
+    <None Include="Icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="dRofusClient.Windows" Version="1.0.2" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <AssemblyName>$(ExtensionId).$(Version)</AssemblyName>
+  </PropertyGroup>
+
+</Project>

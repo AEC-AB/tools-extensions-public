@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ExcludeRevitVersions>2019;2020;2021;2022;2023;2024</ExcludeRevitVersions>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <PlatformTarget>x64</PlatformTarget>
+    <!--
+    Adjust MainRevitVersion to get IntelliSense for the correct version do a
+    dotnet restore to restore the correct nuget packages for the selected Revit version.
+    -->
+    <MainRevitVersion Condition="'$(Configuration)' == 'Debug'">2025</MainRevitVersion>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+  </ItemGroup>
+
+  <!-- Only include RevitXunit test adapter, resources, and source files for Revit 2025 and later -->
+  <ItemGroup Condition="'$(MainRevitVersion)' &gt;= '2025'">
+    <PackageReference Include="RevitXunit.TestAdapter" Version="$(RevitVersion).*" />
+    <!--<None Include="resources\dRofusOccurenceSync.rvt" CopyToOutputDirectory="PreserveNewest" />-->
+  </ItemGroup>
+
+  <!-- Exclude all test files for versions below 2025 -->
+  <ItemGroup Condition="'$(MainRevitVersion)' &lt; '2025'">
+    <Compile Remove="**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DRofusOccurenceSync.csproj" />
+  </ItemGroup>
+
+</Project>

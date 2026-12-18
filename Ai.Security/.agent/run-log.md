@@ -10,7 +10,7 @@ Newest first, ten most recent runs only (the runner trims older entries; git his
 - Source tools-extensions-public @ b26816c
 - Items created: none (no new findings)
 - Items updated: Findings.md (12 last_verified updates), findings.json (12 entries updated), coverage.md (commit row and Reviewed entries), Summary.md (changes section), pr-summary.md, run-log.md (this entry)
-- Notes: Incremental run. context/changes.md shows one commit: b26816c (Add SECURITY.md with how to report security problems, #62). One file changed: SECURITY.md (9 lines added). Standard security contact file directing vulnerability reports to support@aec.se by email. Reviewed the changed file — no source code (.cs, .csproj, .config) modified, no secrets, no vulnerability. All 12 existing Open findings confirmed still valid with unchanged evidence against the changed files. No new findings. Backlog empty. Sweep complete.
+- Notes: Incremental run. context/changes.md shows one commit: b26816c (Add SECURITY.md with how to report security problems). One file changed: SECURITY.md (9 lines added). Standard security contact file directing vulnerability reports to support@aec.se by email. Reviewed the changed file — no source code (.cs, .csproj, .config) modified, no secrets, no vulnerability. All 12 existing Open findings confirmed still valid with unchanged evidence against the changed files. No new findings. Backlog empty. Sweep complete.
 
 ## Run 20261217-202619 - incremental
 

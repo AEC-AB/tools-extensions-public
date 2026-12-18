@@ -4,7 +4,7 @@ Overwritten by the agent on every run. Plain Markdown, under 3500 characters, no
 
 ## Run scope and headline
 
-Run 20261218-192143 -- incremental re-verification. One commit: `b26816c` (Add SECURITY.md with how to report security problems, #62). One file changed: SECURITY.md (9 lines). Standard security contact file. All 12 existing findings confirmed valid. No source code modified. No new findings. Backlog empty.
+Run 20261218-192143 -- incremental re-verification. One commit: `b26816c` (Add SECURITY.md with how to report security problems). One file changed: SECURITY.md (9 lines). Standard security contact file. All 12 existing findings confirmed valid. No source code modified. No new findings. Backlog empty.
 
 ## New findings
 

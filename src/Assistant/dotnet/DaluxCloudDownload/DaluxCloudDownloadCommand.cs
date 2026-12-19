@@ -299,6 +299,13 @@ public class DaluxCloudDownloadCommand : IAssistantExtension<DaluxCloudDownloadA
             return DaluxApiResponse<string>.Failed("File has no downloadable revision.");
         }
 
+        var outputPath = GetPathInsideFolder(outputFolder, findFile.Data.FileName);
+        if (outputPath == null)
+        {
+            return DaluxApiResponse<string>.Failed(
+                $"Skipped '{findFile.Data.FileName}': the file name is not a valid path inside the output folder.");
+        }
+
         var content = await daluxService.GetFileContentAsync(
             projectId,
             target.FileAreaId,
@@ -309,13 +316,6 @@ public class DaluxCloudDownloadCommand : IAssistantExtension<DaluxCloudDownloadA
         if (!content.IsSuccess || content.Data == null)
         {
             return DaluxApiResponse<string>.Failed($"Failed to download: {content.ErrorMessage}");
-        }
-
-        var outputPath = GetPathInsideFolder(outputFolder, findFile.Data.FileName);
-        if (outputPath == null)
-        {
-            return DaluxApiResponse<string>.Failed(
-                $"Skipped '{findFile.Data.FileName}': the file name would write outside the output folder.");
         }
 
         await File.WriteAllBytesAsync(outputPath, content.Data, cancellationToken);
@@ -349,11 +349,18 @@ public class DaluxCloudDownloadCommand : IAssistantExtension<DaluxCloudDownloadA
 
         var downloadedCount = 0;
         var failedCount = 0;
-        var rejectedPaths = new List<string>();
 
         foreach (var file in files.Data)
         {
             if (string.IsNullOrWhiteSpace(file.FileRevisionId))
+            {
+                failedCount++;
+                continue;
+            }
+
+            var relativePath = string.IsNullOrEmpty(file.RelativePath) ? file.FileName : $"{file.RelativePath}/{file.FileName}";
+            var outputPath = GetPathInsideFolder(outputFolder, relativePath);
+            if (outputPath == null)
             {
                 failedCount++;
                 continue;
@@ -372,15 +379,6 @@ public class DaluxCloudDownloadCommand : IAssistantExtension<DaluxCloudDownloadA
                 continue;
             }
 
-            var relativePath = string.IsNullOrEmpty(file.RelativePath) ? file.FileName : $"{file.RelativePath}/{file.FileName}";
-            var outputPath = GetPathInsideFolder(outputFolder, relativePath);
-            if (outputPath == null)
-            {
-                failedCount++;
-                rejectedPaths.Add(relativePath);
-                continue;
-            }
-
             var outputDir = Path.GetDirectoryName(outputPath);
 
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
@@ -394,13 +392,7 @@ public class DaluxCloudDownloadCommand : IAssistantExtension<DaluxCloudDownloadA
 
         if (downloadedCount == 0)
         {
-            return DaluxApiResponse<string>.Failed($"Failed to download any files ({failedCount} had errors).{DescribeRejected(rejectedPaths)}");
-        }
-
-        if (rejectedPaths.Count > 0)
-        {
-            return DaluxApiResponse<string>.Failed(
-                $"Downloaded {downloadedCount} file(s), {failedCount} failed.{DescribeRejected(rejectedPaths)}");
+            return DaluxApiResponse<string>.Failed($"Failed to download any files ({failedCount} had errors).");
         }
 
         return DaluxApiResponse<string>.Success($"Downloaded {downloadedCount} file(s)");
@@ -408,20 +400,19 @@ public class DaluxCloudDownloadCommand : IAssistantExtension<DaluxCloudDownloadA
 
     /// <summary>
     /// Combines the output folder with a server-provided relative path and returns the full path,
-    /// or null when the result would land outside the output folder (rooted paths, drive letters, "..").
+    /// or null when the result is not a file inside the output folder (rooted paths, drive letters, "..",
+    /// names that resolve to the folder itself, or alternate data streams).
     /// </summary>
     private static string? GetPathInsideFolder(string outputFolder, string relativePath)
     {
         var root = Path.GetFullPath(outputFolder)
             .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
         var fullPath = Path.GetFullPath(Path.Combine(root, relativePath));
-        return fullPath.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? fullPath : null;
+        var isInside = fullPath.Length > root.Length
+            && fullPath.StartsWith(root, StringComparison.OrdinalIgnoreCase)
+            && fullPath.IndexOf(':', root.Length) < 0;
+        return isInside ? fullPath : null;
     }
-
-    private static string DescribeRejected(List<string> rejectedPaths) =>
-        rejectedPaths.Count == 0
-            ? string.Empty
-            : $" Skipped because the name would write outside the output folder: {string.Join(", ", rejectedPaths.Select(p => $"'{p}'"))}.";
 
     private static string? GetApiKey(string applicationName)
     {

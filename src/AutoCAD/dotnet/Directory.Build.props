@@ -120,7 +120,7 @@
       <IncludeAssets>compile</IncludeAssets>
     </PackageReference>
 
-    <PackageReference Include="PolySharp" Version="1.14.1" Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="PolySharp" Version="1.17.1" Condition="'$(TargetFramework)' == 'net48'">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageReference>

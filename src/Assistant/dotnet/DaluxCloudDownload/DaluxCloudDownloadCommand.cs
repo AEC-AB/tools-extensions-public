@@ -311,7 +311,13 @@ public class DaluxCloudDownloadCommand : IAssistantExtension<DaluxCloudDownloadA
             return DaluxApiResponse<string>.Failed($"Failed to download: {content.ErrorMessage}");
         }
 
-        var outputPath = Path.Combine(outputFolder, findFile.Data.FileName);
+        var outputPath = GetPathInsideFolder(outputFolder, findFile.Data.FileName);
+        if (outputPath == null)
+        {
+            return DaluxApiResponse<string>.Failed(
+                $"Skipped '{findFile.Data.FileName}': the file name would write outside the output folder.");
+        }
+
         await File.WriteAllBytesAsync(outputPath, content.Data, cancellationToken);
         return DaluxApiResponse<string>.Success(outputPath);
     }
@@ -343,6 +349,7 @@ public class DaluxCloudDownloadCommand : IAssistantExtension<DaluxCloudDownloadA
 
         var downloadedCount = 0;
         var failedCount = 0;
+        var rejectedPaths = new List<string>();
 
         foreach (var file in files.Data)
         {
@@ -366,7 +373,14 @@ public class DaluxCloudDownloadCommand : IAssistantExtension<DaluxCloudDownloadA
             }
 
             var relativePath = string.IsNullOrEmpty(file.RelativePath) ? file.FileName : $"{file.RelativePath}/{file.FileName}";
-            var outputPath = Path.Combine(outputFolder, relativePath);
+            var outputPath = GetPathInsideFolder(outputFolder, relativePath);
+            if (outputPath == null)
+            {
+                failedCount++;
+                rejectedPaths.Add(relativePath);
+                continue;
+            }
+
             var outputDir = Path.GetDirectoryName(outputPath);
 
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
@@ -380,11 +394,34 @@ public class DaluxCloudDownloadCommand : IAssistantExtension<DaluxCloudDownloadA
 
         if (downloadedCount == 0)
         {
-            return DaluxApiResponse<string>.Failed($"Failed to download any files ({failedCount} had errors).");
+            return DaluxApiResponse<string>.Failed($"Failed to download any files ({failedCount} had errors).{DescribeRejected(rejectedPaths)}");
+        }
+
+        if (rejectedPaths.Count > 0)
+        {
+            return DaluxApiResponse<string>.Failed(
+                $"Downloaded {downloadedCount} file(s), {failedCount} failed.{DescribeRejected(rejectedPaths)}");
         }
 
         return DaluxApiResponse<string>.Success($"Downloaded {downloadedCount} file(s)");
     }
+
+    /// <summary>
+    /// Combines the output folder with a server-provided relative path and returns the full path,
+    /// or null when the result would land outside the output folder (rooted paths, drive letters, "..").
+    /// </summary>
+    private static string? GetPathInsideFolder(string outputFolder, string relativePath)
+    {
+        var root = Path.GetFullPath(outputFolder)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var fullPath = Path.GetFullPath(Path.Combine(root, relativePath));
+        return fullPath.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? fullPath : null;
+    }
+
+    private static string DescribeRejected(List<string> rejectedPaths) =>
+        rejectedPaths.Count == 0
+            ? string.Empty
+            : $" Skipped because the name would write outside the output folder: {string.Join(", ", rejectedPaths.Select(p => $"'{p}'"))}.";
 
     private static string? GetApiKey(string applicationName)
     {

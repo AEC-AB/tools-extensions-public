@@ -27,7 +27,7 @@ public class DaluxCloudUploadCommand : IAssistantExtension<DaluxCloudUploadArgs>
                 return Result.Text.Failed($"❌ Folder path is required (e.g., 'Files/C07_Geometry/C07_K07/Model')");
             }
 
-            var daluxService = new DaluxApiService(args.ApiKey, args.BaseUrl);
+            var daluxService = new DaluxApiService(apiKey, args.BaseUrl);
 
 
             var daluxProjects = await daluxService.GetProjectsAsync(cancellationToken);

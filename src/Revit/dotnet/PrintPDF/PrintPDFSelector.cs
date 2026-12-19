@@ -17,10 +17,8 @@ public class PrintPDFSelector
         _telemetry = telemetry;
     }
 
-    public bool IsRegexValid(string? pattern)
+    public bool IsRegexValid(string pattern)
     {
-        if (string.IsNullOrEmpty(pattern))
-            return false;
         _logger?.Info($"Validating regex pattern: '{pattern}'");
         try
         {

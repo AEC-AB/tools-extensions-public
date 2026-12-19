@@ -63,7 +63,7 @@ public partial class NWCExportCommand : IRevitExtension<NWCExportArgs>
                 }
             }
 
-            _nwcOptions = CreateNwcOptions();
+            _nwcOptions = CreateNwcOptions(args);
 
             switch (_args.ExportOption)
             {
@@ -226,7 +226,7 @@ public partial class NWCExportCommand : IRevitExtension<NWCExportArgs>
 
     }
 
-    private static bool IsRegexValid(string pattern)
+    private static bool IsRegexValid(string? pattern)
     {
         if (string.IsNullOrWhiteSpace(pattern))
             return false;
@@ -270,26 +270,26 @@ public partial class NWCExportCommand : IRevitExtension<NWCExportArgs>
         }
     }
 
-    private NavisworksExportOptions CreateNwcOptions()
+    private static NavisworksExportOptions CreateNwcOptions(NWCExportArgs args)
     {
         return new NavisworksExportOptions
         {
-            ConvertElementProperties = _args.ConvertElementProperties,
-            Coordinates = _args.Coordinate,
-            DivideFileIntoLevels = _args.DivideFileIntoLevels,
-            ExportElementIds = _args.ExportElementIds,
-            ExportLinks = _args.ExportLinks,
-            ExportParts = _args.ExportParts,
-            ExportRoomAsAttribute = _args.ExportRoomAsAttribute,
-            ExportRoomGeometry = _args.ExportRoomGeometry,
+            ConvertElementProperties = args.ConvertElementProperties,
+            Coordinates = args.Coordinate,
+            DivideFileIntoLevels = args.DivideFileIntoLevels,
+            ExportElementIds = args.ExportElementIds,
+            ExportLinks = args.ExportLinks,
+            ExportParts = args.ExportParts,
+            ExportRoomAsAttribute = args.ExportRoomAsAttribute,
+            ExportRoomGeometry = args.ExportRoomGeometry,
             ExportScope = NavisworksExportScope.View,
-            ExportUrls = _args.ExportUrls,
-            FindMissingMaterials = _args.FindMissingMaterials,
-            Parameters = _args.Parameters,
+            ExportUrls = args.ExportUrls,
+            FindMissingMaterials = args.FindMissingMaterials,
+            Parameters = args.Parameters,
 #if R2020_OR_GREATER
-            FacetingFactor = _args.FacetingFactor,
-            ConvertLights = _args.ConvertLights,
-            ConvertLinkedCADFormats = _args.ConvertLinkedCADFormats
+            FacetingFactor = args.FacetingFactor,
+            ConvertLights = args.ConvertLights,
+            ConvertLinkedCADFormats = args.ConvertLinkedCADFormats
 #endif
         };
     }

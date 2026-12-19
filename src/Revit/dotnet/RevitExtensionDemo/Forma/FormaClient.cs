@@ -14,37 +14,30 @@ public class FormaClient
         _client = client;
     }
 
-    private void ThrowIfError<T>(RequestResult<T> response)
+    private static T GetResult<T>(RequestResult<T> response)
     {
         if ((int)response.StatusCode > 299)
             throw new Exception(response.ReasonPhrase);
+        return response.Result ?? throw new InvalidOperationException($"Forma returned an empty response body (HTTP {(int)response.StatusCode}).");
     }
 
     public GetAllHubsResponse GetHubs()
     {
-        var response = _client.GetAsJson<GetAllHubsResponse>("project/v1/hubs");
-        ThrowIfError(response);
-        return response.Result;
+        return GetResult(_client.GetAsJson<GetAllHubsResponse>("project/v1/hubs"));
     }
 
     public GetAllProjectsResponse GetProjects(string hubId)
     {
-        var response = _client.GetAsJson<GetAllProjectsResponse>($"project/v1/hubs/{hubId}/projects");
-        ThrowIfError(response);
-        return response.Result;
+        return GetResult(_client.GetAsJson<GetAllProjectsResponse>($"project/v1/hubs/{hubId}/projects"));
     }
 
     public GetFolderContentResponse GetFolderContents(string projectId, string folderId)
     {
-        var response = _client.GetAsJson<GetFolderContentResponse>($"data/v1/projects/{projectId}/folders/{folderId}/contents");
-        ThrowIfError(response);
-        return response.Result;
+        return GetResult(_client.GetAsJson<GetFolderContentResponse>($"data/v1/projects/{projectId}/folders/{folderId}/contents"));
     }
 
     public GetTopFoldersResponse GetTopFolders(string hubId, string projectId)
     {
-        var response = _client.GetAsJson<GetTopFoldersResponse>($"project/v1/hubs/{hubId}/projects/{projectId}/topFolders");
-        ThrowIfError(response);
-        return response.Result;
+        return GetResult(_client.GetAsJson<GetTopFoldersResponse>($"project/v1/hubs/{hubId}/projects/{projectId}/topFolders"));
     }
 }

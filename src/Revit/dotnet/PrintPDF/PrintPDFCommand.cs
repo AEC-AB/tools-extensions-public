@@ -77,10 +77,12 @@ public class PrintPDFCommand : IRevitExtension<PrintPDFArgs>
                     break;
 
                 case ExportOptions.UseRegexInSheetSet:
-                    if (!selector.IsRegexValid(Args.RegexPattern))
+                    if (Args.RegexPattern is not { Length: > 0 } pattern)
+                        return Result.Text.Failed("Regex pattern is empty. Enter a regex pattern and run again.");
+                    if (!selector.IsRegexValid(pattern))
                         return Result.Text.PartiallySucceeded("Invalid Regex pattern");
                     {
-                        var viewSetResults = selector.CollectByViewSetRegex(Args.RegexPattern!);
+                        var viewSetResults = selector.CollectByViewSetRegex(pattern);
                         if (viewSetResults == null || !viewSetResults.Any())
                             return Result.Text.PartiallySucceeded("No sheet set found matching the regex pattern");
 
@@ -107,10 +109,12 @@ public class PrintPDFCommand : IRevitExtension<PrintPDFArgs>
                     }
                     break;
                 case ExportOptions.UseRegexInSheetCollections:
-                    if (!selector.IsRegexValid(Args.RegexPattern))
+                    if (Args.RegexPattern is not { Length: > 0 } collectionPattern)
+                        return Result.Text.Failed("Regex pattern is empty. Enter a regex pattern and run again.");
+                    if (!selector.IsRegexValid(collectionPattern))
                         return Result.Text.Failed("Invalid Regex pattern");
                     {
-                        var collectionResults = selector.CollectByViewCollectionRegex(Args.RegexPattern!);
+                        var collectionResults = selector.CollectByViewCollectionRegex(collectionPattern);
                         if (collectionResults == null || !collectionResults.Any())
                             return Result.Text.PartiallySucceeded("No view collection found matching the regex pattern");
 

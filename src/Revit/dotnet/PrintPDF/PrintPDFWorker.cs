@@ -92,7 +92,7 @@ public class PrintPDFWorker
         Transaction? tx = null;
         try
         {
-            if (sheets != null && sheets.Any(SheetNeedsTemporaryRename))
+            if (sheets.Any(SheetNeedsTemporaryRename))
             {
                 tx = new Transaction(_document, "PrintPDF - temporary sheet rename (combined)");
                 tx.Start();

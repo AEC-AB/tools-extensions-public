@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- The parsing and Autodesk Docs client code has no Revit dependencies, so it is compiled straight into the tests. -->
+  <ItemGroup>
+    <Compile Include="..\ReLoadRevitLinkFrom\Parsing\*.cs" Link="Parsing\%(Filename)%(Extension)" />
+    <Compile Include="..\ReLoadRevitLinkFrom\ACC\**\*.cs" Link="ACC\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <!-- IExtensionHttpClient and RequestResult, used by the Autodesk Docs client. -->
+    <PackageReference Include="CW.Assistant.Extensions.Contracts" Version="26.*" />
+  </ItemGroup>
+
+</Project>

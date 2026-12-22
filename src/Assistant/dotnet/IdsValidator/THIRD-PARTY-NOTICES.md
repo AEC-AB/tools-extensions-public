@@ -13,6 +13,8 @@ This extension follows the repository's AGPL-3.0 licence. It uses the following 
 
 `StandardFacetBinders.cs` adapts property-checking logic and the schema mapping helpers from the xBim source pinned above. Copyright xbim Ltd and contributors; AGPL-3.0-only. The changes complete IFC2X3 mapped entity requirements and material/profile property access, without replacing the engine's other facet implementations. See DEVELOPMENT.md.
 
+The IDS 0.9.6 schema is an unmodified copy from [buildingSMART/IDS](https://github.com/buildingSMART/IDS/blob/a86473377c340d265e73e6c7464d0305ba3d0c17/Development/ids.xsd), copyright buildingSMART International Ltd, licensed under [CC BY-ND 4.0](http://creativecommons.org/licenses/by-nd/4.0/).
+
 BCF 2.1 schemas are from the [buildingSMART BCF XML specification](https://github.com/buildingSMART/BCF-XML/tree/release_2_1).
 
 No runtime executables, dependency assemblies, source archives, package caches or IFC/IDS project data are committed with this extension. Standard .NET restore and publish assemble the dependencies for distribution.

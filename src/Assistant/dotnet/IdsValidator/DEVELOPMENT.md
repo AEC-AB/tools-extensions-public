@@ -43,11 +43,41 @@ Assistant MCP is also used to build and run the production command, including a 
 
 ## Standards boundaries
 
-Original IDS bytes are audited with buildingSMART ids-lib before xBim reads them. `xsi:schemaLocation` selects supported IDS 1.0; author revision metadata does not select a schema. Explicit draft, future or ambiguous versions fail without conversion. Missing declarations are audited as IDS 1.0 with a warning.
+Original IDS bytes are audited with buildingSMART ids-lib before xBim reads them. `xsi:schemaLocation` selects supported IDS 1.0; author revision metadata does not select a schema. IDS 0.9.7 and 0.9.6 are converted first, see below. Other explicit versions and ambiguous declarations fail. Missing declarations without draft syntax are audited as IDS 1.0 with a warning.
 
 xBim runs with full entity evidence, exact entity types, derived attributes disabled, schema migration disabled, strict auditing, no specification filter, no runtime tokens and no entity exclusions. IFC files open in read-only, in-memory mode. Incompatible IFC-version metadata is reported without skipping specifications. Cancellation is checked after upstream calls because upstream may convert cancellation into a result.
 
 Overall technical errors take precedence over requirement failures and successes. Every specification, entity and message is inspected rather than trusting only the upstream overall status. Empty optional specifications pass; empty required specifications produce explicit cardinality findings. Multiple messages are grouped by their original facet reference, retaining stable requirement ordinals. Original facet XML preserves complete expected restrictions, while native typed observations and related entity identities preserve actual evidence. BCF links always identify the tested entity, rather than a property mentioned in a diagnostic.
+
+## IDS draft conversion
+
+`LegacyIds.cs` audits a draft against its own schema and converts it to IDS 1.0 in memory. The converted document then passes the same strict audit and engine as any IDS 1.0 file. Anything without an exact equivalent is an `IDS_CONVERSION_FAILED` error, never an approximation.
+
+| IDS 0.9.6 | IDS 1.0 |
+|---|---|
+| `minOccurs`/`maxOccurs` on `specification` | Moved to `applicability`. Omitted limits are 1, which means required. |
+| `minOccurs`/`maxOccurs` on a requirement | `cardinality` required or prohibited |
+| Optional requirement | Removed and reported as `IDS_OPTIONAL_NOT_EVALUATED`. The draft defines it as information only; an IDS 1.0 optional requirement can fail. |
+| Requirements in a prohibited specification | Moved to the prohibited `applicability` |
+| `property/name`, `datatype` | `baseName`, `dataType` in upper case |
+| `classification` without `system` | Any system name (pattern `.+`) |
+| `ifcVersion` `IFC4X3` | `IFC4X3_ADD2` (the only change for 0.9.7) |
+
+Some exporters write drafts that satisfy the draft schema but contain unusable parts. These do not stop the rest of the file:
+
+| Unusable part | Handling |
+|---|---|
+| Data type that is not a name, such as `[unit error]`, on a required property | Only presence is evaluated. IDS 1.0 allows no value constraint without a data type, so a required value is not checked either. `IDS_DATATYPE_NOT_EVALUATED` |
+| The same on a prohibited property | The requirement is not evaluated, since it would forbid too much. `IDS_DATATYPE_NOT_EVALUATED` |
+| Empty `applicability`, or an invalid data type that selects elements | The specification is skipped. `IDS_SPECIFICATION_NOT_EVALUATED` |
+
+The report is then never complete, and the status is `incomplete` instead of `passed`. Violations still give `requirements_failed`, with `complete` set to `false`. If no specification remains, conversion fails. A well-formed but unknown data type, such as `IFCLABLE`, still fails the audit.
+
+These have no exact equivalent and are errors: a prohibited requirement in a prohibited specification, a separate void or fill relation, and occurrence limits other than 0, 1 or unbounded.
+
+An explicit version is never overridden. `HasDraftSyntax` is only used when the declaration names no version, because draft files, including buildingSMART's own examples, often declare `ids_05.xsd` or `ids.xsd`.
+
+The 0.9.6 schema is the unmodified `Development/ids.xsd` from buildingSMART/IDS commit `a86473377c340d265e73e6c7464d0305ba3d0c17`. The 0.9.7 schema is embedded in ids-lib. On 2026-12-22 the 280 paired test cases from that commit were run once, outside this repository's test runner: 173 matched, 104 were rejected and 3 differed. Most rejections come from the strict IDS 1.0 audit, for example names that do not exist in every declared IFC version. Of the three differences, one is the bounded-interval inconsistency below. The other two models contain a second, unclassified wall that the old per-element test did not assess.
 
 ## Scoped xBim conformance corrections
 

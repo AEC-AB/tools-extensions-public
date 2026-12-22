@@ -230,7 +230,7 @@ public sealed class ValidatorTests : IDisposable
 
     [Theory]
     [InlineData("2.0")]
-    [InlineData("0.9.7")]
+    [InlineData("0.9.5")]
     public async Task Unsupported_versions_are_technical_errors(string version)
     {
         File.WriteAllText(ids, File.ReadAllText(ids).Replace("/1.0/ids.xsd", $"/{version}/ids.xsd"));

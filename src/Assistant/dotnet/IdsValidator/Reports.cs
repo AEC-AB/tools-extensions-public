@@ -14,7 +14,8 @@ public static class Reports
         var htmlPath = Path.Join(output, "report.html");
         var markdownPath = Path.Join(output, "result.md");
         var bcfPath = Path.Join(output, "deviations.bcfzip");
-        var targets = new[] { jsonPath, htmlPath, markdownPath, bcfPath };
+        var convertedPath = Path.Join(output, "converted-1.0.ids");
+        var targets = new[] { jsonPath, htmlPath, markdownPath, bcfPath, convertedPath };
         if (targets.Any(p => p.Equals(report.IfcPath, StringComparison.OrdinalIgnoreCase) || p.Equals(report.IdsPath, StringComparison.OrdinalIgnoreCase)))
             throw new ArgumentException("A report filename would overwrite an input file. Select a different report folder.");
         Directory.CreateDirectory(output);
@@ -22,15 +23,16 @@ public static class Reports
         try { report.BcfPath = bcfPath; Bcf.Write(report); report.BcfSchemaValidated = true; }
         catch (IOException ex) { report.Error("BCF_WRITE_ERROR", ex.Message); report.BcfPath = null; }
         catch (System.Xml.Schema.XmlSchemaException ex) { report.Error("BCF_SCHEMA_ERROR", ex.Message); report.BcfPath = null; }
+        if (report.ConvertedIds is not null) { File.WriteAllText(convertedPath, report.ConvertedIds, new UTF8Encoding(false)); report.ConvertedIdsPath = convertedPath; }
         File.WriteAllText(report.JsonPath, JsonSerializer.Serialize(report, JsonConfig.Options), new UTF8Encoding(false));
         File.WriteAllText(report.MarkdownPath, Markdown(report), new UTF8Encoding(false));
         var b = new StringBuilder("<!doctype html><html lang='en'><meta charset='utf-8'><title>IDS validation report</title><style>body{font:15px system-ui;margin:24px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:8px;vertical-align:top}pre{white-space:pre-wrap;overflow-wrap:anywhere}.fail{background:#fff0ed}</style><h1>IDS validation report</h1>");
         b.Append("<table><tr><th>Status</th><th>Complete</th><th>IDS standard</th><th>Elements checked</th><th>Passed checks</th><th>Violations</th><th>Technical errors</th></tr><tr>");
         foreach (var v in new object?[] { report.Status, report.Complete, report.IdsVersion, report.ElementsChecked, report.PassedChecks, report.FailedChecks, report.Errors.Count }) b.Append("<td>" + E(v) + "</td>");
-        b.Append("</tr></table><h2>Inputs and version selection</h2><pre>" + E(new { report.IfcPath, report.IdsPath, report.IdsVersionSource, report.DeclaredSchemaLocation, report.DocumentRevision, report.IfcSchema, report.Engine, report.IdsAuditStatus }) + "</pre>");
+        b.Append("</tr></table><h2>Inputs and version selection</h2><pre>" + E(new { report.IfcPath, report.IdsPath, report.IdsVersionSource, report.EvaluatedIdsVersion, report.IdsConversions, report.IdsRequirementsNotEvaluated, report.IdsSpecificationsSkipped, report.IdsDataTypesNotEvaluated, report.DeclaredSchemaLocation, report.DocumentRevision, report.IfcSchema, report.Engine, report.IdsAuditStatus }) + "</pre>");
         b.Append("<h2>Diagnostics</h2><pre>" + E(new { report.Errors, report.Warnings }) + "</pre><h2>Specifications</h2><pre>" + E(report.Specifications) + "</pre><h2>All checks</h2><table><tr><th>Status / Rule ID</th><th>IFC GlobalId / STEP ID</th><th>Specification / Facet</th><th>Actual</th><th>Expected</th><th>Reason</th></tr>");
         foreach (var f in report.Findings) b.Append($"<tr class='{(f.Status == "passed" ? "pass" : "fail")}'><td>{E(f.Status)}<br>{E(f.RuleId)}</td><td>{E(f.GlobalId)}<br>#{f.EntityLabel}</td><td>{E(f.Specification)}<br>{E(f.Facet)}</td><td><pre>{E(f.Actual)}</pre></td><td><pre>{E(f.Expected)}</pre></td><td>{E(f.Reason)}</td></tr>");
-        b.Append("</table><h2>Source integrity</h2><pre>" + E(new { report.IfcSha256Before, report.IfcSha256After, report.IdsSha256Before, report.IdsSha256After }) + "</pre><h2>Report files</h2><pre>" + E(new { report.JsonPath, report.HtmlPath, report.MarkdownPath, report.BcfPath, report.BcfSchemaValidated }) + "</pre><h2>Scope</h2><ul>");
+        b.Append("</table><h2>Source integrity</h2><pre>" + E(new { report.IfcSha256Before, report.IfcSha256After, report.IdsSha256Before, report.IdsSha256After }) + "</pre><h2>Report files</h2><pre>" + E(new { report.JsonPath, report.HtmlPath, report.MarkdownPath, report.BcfPath, report.BcfSchemaValidated, report.ConvertedIdsPath }) + "</pre><h2>Scope</h2><ul>");
         foreach (var l in report.Limitations) b.Append("<li>" + E(l) + "</li>");
         File.WriteAllText(report.HtmlPath, b.Append("</ul></html>").ToString(), new UTF8Encoding(false));
     }
@@ -39,8 +41,8 @@ public static class Reports
     {
         var b = new StringBuilder("## IDS validation\n\n");
         Table(b, ["Summary", "Result"], [
-            ["Validation status", r.Status == "passed" ? "Passed" : r.Status == "requirements_failed" ? "Failed: requirement violations" : "Technical error"],
-            ["Validation complete", r.Complete ? "Yes" : "No"], ["IDS standard", r.IdsVersion ?? "Not identified"],
+            ["Validation status", r.Status == "passed" ? "Passed" : r.Status == "requirements_failed" ? "Failed: requirement violations" : r.Status == "incomplete" ? "Incomplete: parts of the IDS could not be evaluated" : "Technical error"],
+            ["Validation complete", r.Complete ? "Yes" : "No"], ["IDS standard", r.IdsVersion is null ? "Not identified" : r.IdsVersion == r.EvaluatedIdsVersion ? r.IdsVersion : r.IdsVersion + ", evaluated as " + r.EvaluatedIdsVersion],
             ["Version selection", r.IdsVersionSource ?? "Not resolved"], ["IDS document revision", r.DocumentRevision ?? "Not specified"],
             ["Elements checked", r.ElementsChecked.ToString()], ["Passed checks", r.PassedChecks.ToString()],
             ["Requirement violations", r.FailedChecks.ToString()], ["Technical errors", r.Errors.Count.ToString()]
@@ -58,7 +60,7 @@ public static class Reports
         if (r.Errors.Count > 0) { b.Append("### Technical errors\n\n"); Table(b, ["Code", "Message"], r.Errors.Select(e => new[] { e.Code, e.Message })); }
         if (r.Warnings.Count > 0) { b.Append("### Warnings\n\n"); Table(b, ["Code", "Message"], r.Warnings.Select(e => new[] { e.Code, e.Message })); }
         b.Append("### Report files\n\n");
-        Table(b, ["Report", "File path"], [["JSON", r.JsonPath], ["HTML", r.HtmlPath], ["Markdown", r.MarkdownPath], ["BCF 2.1", r.BcfPath ?? "Not created"]]);
+        Table(b, ["Report", "File path"], [["JSON", r.JsonPath], ["HTML", r.HtmlPath], ["Markdown", r.MarkdownPath], ["BCF 2.1", r.BcfPath ?? "Not created"], .. r.ConvertedIdsPath is null ? Array.Empty<string[]>() : [["Converted IDS", r.ConvertedIdsPath]]]);
         b.Append("Only requirements from the selected IDS are evaluated. No project-specific delivery checks are added.\n");
         return b.ToString();
     }

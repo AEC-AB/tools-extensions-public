@@ -32,7 +32,7 @@ Fixture("explicit-1.0.0", "passed", d => d.Root!.Attribute(xsi + "schemaLocation
 Fixture("https-schema", "passed", d => d.Root!.Attribute(xsi + "schemaLocation")!.Value = "http://standards.buildingsmart.org/IDS https://standards.buildingsmart.org/IDS/1.0/ids.xsd");
 Fixture("author-revision", "passed", d => d.Root!.Element(idsNs + "info")!.Element(idsNs + "title")!.AddAfterSelf(new XElement(idsNs + "version", "2026.42")));
 Fixture("no-schema-hint", "passed", d => d.Root!.Attribute(xsi + "schemaLocation")!.Remove(), warning: "IDS_VERSION_INFERRED");
-foreach (var version in new[] { "2.0", "0.9.7" })
+foreach (var version in new[] { "2.0", "0.9.5" })
     Fixture("unsupported-" + version, "technical_error", d => d.Root!.Attribute(xsi + "schemaLocation")!.Value = $"http://standards.buildingsmart.org/IDS http://standards.buildingsmart.org/IDS/{version}/ids.xsd", error: "IDS_VERSION_UNSUPPORTED");
 Fixture("malformed-pair", "technical_error", d => d.Root!.Attribute(xsi + "schemaLocation")!.Value = "http://standards.buildingsmart.org/IDS", error: "IDS_VERSION_AMBIGUOUS");
 Fixture("duplicate-hint", "technical_error", d => d.Root!.Attribute(xsi + "schemaLocation")!.Value += " " + d.Root.Attribute(xsi + "schemaLocation")!.Value, error: "IDS_VERSION_AMBIGUOUS");

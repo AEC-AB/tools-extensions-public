@@ -54,8 +54,8 @@ partial class Build : NukeBuild
         }
         else
         {
-            // A pull request checkout has only the remote-tracking branch, so resolve 'main' as 'origin/main' first.
-            // The local branch is only a fallback, so a stale local branch on a developer machine does not win.
+            // On CI (fetch-depth 2) only the merge-commit path above is used; this branch lookup serves local runs.
+            // Resolve 'main' as 'origin/main' first, so a stale local branch on a developer machine does not win.
             var otherBranch = PullRequestBaseBranch.StartsWith("origin/", StringComparison.Ordinal)
                 ? repo.Branches[PullRequestBaseBranch]
                 : repo.Branches[$"origin/{PullRequestBaseBranch}"] ?? repo.Branches[PullRequestBaseBranch];
@@ -85,41 +85,32 @@ partial class Build : NukeBuild
             .OrderBy(project => project, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        // Files outside src/ (other than docs and images) and repo-wide build inputs can affect every project.
+        // The build tooling and this workflow decide how every project is built.
         var buildWideChange = changedFiles.FirstOrDefault(path =>
-            Path.GetFileName(path).ToLowerInvariant() is "nuget.config" or "global.json" or "directory.packages.props"
-            || (!path.StartsWith("src/", StringComparison.OrdinalIgnoreCase)
-                && !path.StartsWith("docs/", StringComparison.OrdinalIgnoreCase)
-                && Path.GetExtension(path).ToLowerInvariant() is not (".md" or ".png" or ".svg" or ".jpg" or ".gif")));
+            path.StartsWith("build/", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith(".nuke/", StringComparison.OrdinalIgnoreCase)
+            || path.Equals(".github/workflows/build-dotnet-changed.yml", StringComparison.OrdinalIgnoreCase));
         if (buildWideChange != null)
         {
             BuildAllProjects($"Changed file '{buildWideChange}' can affect all projects.");
             return;
         }
 
-        var changedPropsFiles = changedFiles
-            .Where(path => Path.GetFileName(path) is "Directory.Build.props" or "Directory.Build.targets")
+        // MSBuild and NuGet pick these files up from a project's folder and its parents,
+        // so a change affects every project under the file's folder (all projects when it is at the repository root).
+        var changedBuildInputScopes = changedFiles
+            .Where(path => Path.GetFileName(path).ToLowerInvariant() is "nuget.config" or "global.json" or ".editorconfig" or ".globalconfig"
+                or "directory.build.props" or "directory.build.targets" or "directory.build.rsp" or "directory.packages.props")
+            .Select(path => NormalizePath(Path.Combine(repositoryRoot, Path.GetDirectoryName(path)!)).TrimEnd('/') + "/")
             .ToList();
 
         var changedSourceFiles = changedFiles
             .Select(path => NormalizePath(Path.Combine(repositoryRoot, path)))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var projectsToBuild = new List<string>();
-
-        // If any Directory.Build.props or Directory.Build.targets files changed, rebuild all projects in the corresponding integration (all projects in subdirectories of the changed props file)
-        if (changedPropsFiles.Count > 0)
-        {
-            var changedProps = changedPropsFiles
-                .Select(path => Path.GetDirectoryName(path)!)!
-                .Select(dir => NormalizePath(dir))
-                .ToList();
-
-            var subProjects = projects
-                 .Where(projDir => changedProps.Any(c => projDir.Contains(c)));
-
-            projectsToBuild.AddRange(subProjects);
-        }
+        var projectsToBuild = projects
+            .Where(project => changedBuildInputScopes.Any(scope => project.StartsWith(scope, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
 
         foreach (var projectPath in projects)
         {
@@ -148,6 +139,16 @@ partial class Build : NukeBuild
             }
         }
 
+        // References are not followed: if an unselected project references a selected one, build everything.
+        var referencingProject = projects.Except(projectsToBuild, StringComparer.OrdinalIgnoreCase).FirstOrDefault(project =>
+            LoadProject(project).GetItems("ProjectReference")
+                .Any(reference => projectsToBuild.Contains(NormalizePath(reference.GetMetadataValue("FullPath")), StringComparer.OrdinalIgnoreCase)));
+        if (referencingProject != null)
+        {
+            BuildAllProjects($"'{referencingProject}' references a changed project.");
+            return;
+        }
+
         _projectsToBuild.AddRange(projectsToBuild
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(project => project, StringComparer.OrdinalIgnoreCase));
@@ -156,7 +157,7 @@ partial class Build : NukeBuild
         Console.WriteLine("The following projects will be built:");
         foreach (var project in _projectsToBuild)
         {
-            Console.WriteLine(project.TrimStart(sourceDir).TrimStart('/'));
+            Console.WriteLine(NormalizePath(Path.GetRelativePath(sourceDir, project)));
         }
     });
 

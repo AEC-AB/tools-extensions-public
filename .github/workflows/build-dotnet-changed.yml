@@ -7,6 +7,11 @@ on:
     branches: [main]   # or whatever branches you actually want to build on push
   workflow_dispatch:
 
+# A new push to a pull request cancels its older run; push and manual runs each get their own group and never cancel.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     runs-on: windows-latest
@@ -17,7 +22,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          # The pull request merge commit and its parents are enough to find the changed files.
+          fetch-depth: 2
 
       - name: Setup .NET 8 SDK
         uses: actions/setup-dotnet@v4
@@ -29,7 +35,7 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Build 
+      - name: Build
         run: |
           dotnet run --project build/ExtensionBuilder.csproj
         working-directory: ${{ github.workspace }}

@@ -9,7 +9,11 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Nuke.Common" Version="10.1.0" />
-    <PackageReference Include="LibGit2Sharp" Version="0.31.0" />
+    <PackageReference Include="LibGit2Sharp" Version="0.32.0" />
     <PackageReference Include="NuGet.Frameworks" Version="7.9.0" />
+    <!-- Pins for patched versions of vulnerable transitive packages (from Nuke.Common); remove when Nuke.Common picks them up. -->
+    <PackageReference Include="NuGet.Packaging" Version="6.12.5" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="9.0.21" />
   </ItemGroup>
 </Project>

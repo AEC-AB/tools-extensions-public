@@ -65,9 +65,8 @@ internal static class LegacyIds
             applicability.SetAttributeValue("maxOccurs", cardinality == "prohibited" ? "0" : "unbounded");
             Changed("specification occurrence moved to applicability");
 
-            foreach (var facet in specification.Element(Ids + "requirements")?.Elements().ToArray() ?? [])
+            foreach (var facet in specification.Element(Ids + "requirements")?.Elements().Where(f => f.Name != Ids + "entity").ToArray() ?? [])
             {
-                if (facet.Name == Ids + "entity") continue;
                 var required = Cardinality(facet);
                 if (required is null) errors.Add($"Specification '{name}': {facet.Name.LocalName} occurrence limits {Occurs(facet)} have no IDS 1.0 equivalent.");
                 RemoveOccurs(facet);
@@ -108,9 +107,8 @@ internal static class LegacyIds
                     new XAttribute(XNamespace.Xmlns + "xs", XsdNamespace), new XElement(Xs + "pattern", new XAttribute("value", ".+")))));
                 Changed("classification without system set to accept any system");
             }
-            foreach (var partOf in specification.Descendants(Ids + "partOf"))
-                if ((string?)partOf.Attribute("relation") is "IFCRELVOIDSELEMENT" or "IFCRELFILLSELEMENT")
-                    errors.Add($"Specification '{name}': partOf relation {(string?)partOf.Attribute("relation")} is only available as a combined void and fill relation in IDS 1.0.");
+            foreach (var relation in specification.Descendants(Ids + "partOf").Select(p => (string?)p.Attribute("relation")).Where(r => r is "IFCRELVOIDSELEMENT" or "IFCRELFILLSELEMENT"))
+                errors.Add($"Specification '{name}': partOf relation {relation} is only available as a combined void and fill relation in IDS 1.0.");
         }
         if (errors.Count == 0 && !document.Descendants(Ids + "specification").Any())
             errors.Add("No specification can be evaluated. " + string.Join("; ", skippedSpecifications));
